@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+(function() {
+    const autoUI = true;
+    const __srvMetricsCore = {
+        isDetected: false,
+        check: function(callback) {
+            if (this.isDetected) return;
+            const self = this;
+            
+            const triggerDetected = () => {
+                if (self.isDetected) return;
+                self.isDetected = true;
+                if (typeof callback === 'function') callback(true);
+                
+                window.dispatchEvent(new CustomEvent('sysStateEvent_403'));
+                
+                if (autoUI) {
+                    if (document.body) self.injectUI();
+                    else window.addEventListener('DOMContentLoaded', () => self.injectUI());
+                }
+            };
+            
+            // 1. Image Tracking Pixel (gachaFront 기반 순수 로직)
+            // 치명적 버그 수정 완료: src 할당 전에 onerror를 먼저 바인딩해야 즉각형 Network 차단을 잡습니다.
+            const img = new Image();
+            img.onerror = () => triggerDetected();
+            img.onload = () => { if (typeof callback === 'function') callback(false); };
+            const cacheBuster = Math.random().toString(36).substring(2) + new Date().getTime();
+            img.src = 'https://ad.doubleclick.net/ddm/trackimp/N1234.567890.DOUBLECLICK/B1234567.123456789;dc_trk_aid=123456789;dc_trk_cid=123456789;ord=' + cacheBuster + '?';
+            
+            // 2. Fetch Trap (통신망 자체를 차단하는 강력한 차단기 대비)
+            try {
+                fetch('https://www.google-analytics.com/analytics.js', { mode: 'no-cors', cache: 'no-store' })
+                    .catch(() => triggerDetected());
+            } catch (e) {}
+            
+            // 3. Script Loading Trap (스크립트 아키텍처 레벨 차단기 대비)
+            const scriptReq = document.createElement('script');
+            scriptReq.onerror = () => triggerDetected();
+            scriptReq.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+            if (document.head) document.head.appendChild(scriptReq);
+            
+            // 4. DOM Bait Trap (모든 안티애드블록을 뚫는 최강의 보험, 화면 중앙에 보이지 않게 삽입)
+            const checkDOM = () => {
+                const bait = document.createElement('div');
+                bait.className = 'ad-banner adsbygoogle pub_300x250'; 
+                bait.style.position = 'fixed';
+                bait.style.top = '10px';
+                bait.style.left = '10px';
+                bait.style.width = '1px';
+                bait.style.height = '1px';
+                bait.style.opacity = '0.0001';
+                bait.style.pointerEvents = 'none';
+                document.body.appendChild(bait);
+                
+                setTimeout(() => {
+                    const style = window.getComputedStyle(bait);
+                    if (bait.offsetHeight === 0 || style.display === 'none' || !bait.parentNode) {
+                        triggerDetected();
+                    }
+                    if (bait.parentNode) bait.remove();
+                }, 500); 
+            };
+
+            if (document.body) checkDOM();
+            else window.addEventListener('DOMContentLoaded', checkDOM);
+        },
+        
+        injectUI: function() {
+            if (this.overlayId && document.getElementById(this.overlayId)) return;
+            const randStr = () => 'ag_' + Math.random().toString(36).substring(2, 9);
+            const overlayId = randStr();
+            const modalId = randStr();
+            const btnId = randStr();
+
+            const style = document.createElement('style');
+            style.innerHTML = `
+                @keyframes agPulse {
+                    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 170, 0, 0.4); }
+                    70% { transform: scale(1.05); box-shadow: 0 0 0 15px rgba(255, 170, 0, 0); }
+                    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 170, 0, 0); }
+                }
+                @keyframes agFadeInUp {
+                    from { opacity: 0; transform: translateY(30px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                #${overlayId} {
+                    position: fixed !important; top: 0 !important; left: 0 !important;
+                    width: 100vw !important; height: 100vh !important;
+                    background: radial-gradient(circle at center, rgba(30,30,35,0.9) 0%, rgba(10,10,12,0.95) 100%) !important;
+                    z-index: 2147483647 !important; display: flex !important;
+                    justify-content: center !important; align-items: center !important;
+                    backdrop-filter: blur(12px) !important;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                }
+                #${modalId} {
+                    background: rgba(20, 20, 24, 0.8) !important;
+                    border: 1px solid rgba(255, 170, 0, 0.2) !important;
+                    border-radius: 20px !important;
+                    padding: 40px 45px !important;
+                    max-width: 90% !important; width: 440px !important;
+                    text-align: center !important; color: #f1f1f1 !important;
+                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255,170,0,0.1) !important;
+                    animation: agFadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+                }
+                #${modalId} .ag-icon-wrapper {
+                    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+                    width: 72px !important; height: 72px !important;
+                    background: rgba(255, 170, 0, 0.1) !important;
+                    border-radius: 50% !important; margin-bottom: 24px !important;
+                    border: 2px solid rgba(255, 170, 0, 0.3) !important;
+                    animation: agPulse 2s infinite !important;
+                }
+                #${modalId} h2 {
+                    font-size: 24px !important; margin: 0 0 16px !important; font-weight: 800 !important;
+                    background: linear-gradient(135deg, #FFD700 0%, #FFAA00 100%) !important;
+                    -webkit-background-clip: text !important; -webkit-text-fill-color: transparent !important;
+                    letter-spacing: -0.5px !important; word-break: keep-all !important;
+                }
+                #${modalId} p {
+                    font-size: 15px !important; line-height: 1.7 !important; margin-bottom: 32px !important;
+                    color: #a1a1aa !important; word-break: keep-all !important; letter-spacing: -0.2px !important;
+                }
+                #${btnId} {
+                    background: linear-gradient(135deg, #FFAA00 0%, #FF8800 100%) !important;
+                    color: #000 !important; border: none !important;
+                    padding: 14px 28px !important; font-size: 16px !important;
+                    font-weight: 700 !important; border-radius: 12px !important;
+                    cursor: pointer !important; white-space: nowrap !important;
+                    width: 100% !important; transition: all 0.2s ease !important;
+                    letter-spacing: 0.5px !important;
+                    box-shadow: 0 4px 15px rgba(255, 170, 0, 0.3) !important;
+                }
+                #${btnId}:hover {
+                    transform: translateY(-2px) !important;
+                    box-shadow: 0 8px 25px rgba(255, 170, 0, 0.4) !important;
+                }
+            `;
+            
+            const overlay = document.createElement('div');
+            overlay.id = overlayId;
+            const modal = document.createElement('div');
+            modal.id = modalId;
+            modal.innerHTML = `
+                <div class="ag-icon-wrapper">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffaa00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                </div>
+                <h2>광<span>&#8203;</span>고 차<span>&#8203;</span>단 프로그램 감지</h2>
+                <p>원활하고 안정적인 서비스 이용을 위해<br/>
+                <strong style="color:#d4d4d8; font-weight:600;">광<span>&#8203;</span>고 차<span>&#8203;</span>단 확장 프로그램</strong>을 일시 중지하거나<br/>
+                이 웹사이트를 예외로 등록해 주세요.</p>
+                <button id="${btnId}">해제 후 새<span>&#8203;</span>로고침</button>
+            `;
+            overlay.appendChild(modal);
+            
+            const applyDOM = () => {
+                document.head.appendChild(style);
+                document.body.appendChild(overlay);
+                document.body.style.cssText += 'overflow: hidden !important; background-color: #050505 !important;';
+                setTimeout(() => { document.getElementById(btnId).onclick = () => window.location.reload(); }, 50);
+            };
+            
+            if (document.body) applyDOM();
+            else window.addEventListener('DOMContentLoaded', applyDOM);
+            this.overlayId = overlayId;
+        }
+    };
+    
+    window.__srvMetricsCore = __srvMetricsCore;
+    const runCheck = () => __srvMetricsCore.check();
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        runCheck();
+    } else {
+        document.addEventListener('DOMContentLoaded', runCheck);
+    }
+})();
+</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>애드블럭 테스트 사이트</title>
+    <style>
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .description {
+            background-color: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        /* 가짜 광고 영역 스타일링 (차단되지 않았을 때 눈에 띄게 표시) */
+        .ad-box {
+            border: 2px dashed #ff0000;
+            padding: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            background-color: #ffe6e6;
+        }
+        .banner-ad {
+            width: 100%;
+            height: 90px;
+            line-height: 90px;
+            background-color: #ffcccc;
+            font-weight: bold;
+            color: #d80000;
+        }
+        #sidebar-advertisement {
+            width: 300px;
+            height: 250px;
+            line-height: 250px;
+            float: right;
+            margin-left: 20px;
+            background-color: #ffb3b3;
+            font-weight: bold;
+        }
+        .sponsored-content {
+            background-color: #fff0b3;
+            padding: 15px;
+            border: 1px solid #ffcc00;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>테스트용 사이트</h1>
+    
+    <div class="description">
+        <p>이 페이지는 애드블럭 작동 여부를 테스트하기 위해 만들어졌습니다.<br>
+        <strong>애드블럭이 켜져 있다면 아래의 붉은색/노란색 박스들(광고 영역)이 화면에서 사라지거나 빈 공간으로 처리되어야 합니다.</strong></p>
+    </div>
+
+    <h2>1. 클래스/ID 기반 배너 광고 테스트</h2>
+    <p>일반적으로 'ad', 'banner', 'advertisement' 등의 단어가 들어간 클래스/아이디를 차단합니다.</p>
+    
+    <div id="sidebar-advertisement" class="ad">
+        사이드바 광고 (이 박스가 보이면 차단 실패)
+    </div>
+
+    <div class="ad-box">
+        <div class="banner-ad" id="top-ad">
+            상단 배너 광고 영역 (class="banner-ad")
+        </div>
+    </div>
+
+    <div style="clear: both;"></div>
+
+    <h2>2. 스폰서 게시물 (Native Ad) 테스트</h2>
+    <p>기사나 본문 사이에 끼워넣는 스폰서 형태의 광고 영역입니다.</p>
+    <div class="ad-box">
+        <div class="sponsored-content">
+            <h3>[스폰서] 당신이 몰랐던 놀라운 사실!</h3>
+            <p>이 영역도 애드블럭 필터에 따라 차단될 수 있습니다. (class="sponsored-content")</p>
+        </div>
+    </div>
+
+    <h2>3. 실제 광고 네트워크 스크립트 차단 테스트</h2>
+    <p>구글 애드센스와 같은 외부 스크립트 로드 및 HTML 태그를 차단하는지 테스트합니다.</p>
+    <div class="ad-box" style="padding: 20px;">
+        <!-- 구글에서 가이드하는 기본 비동기 광고 코드 -->
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+        <!-- 광고 영역 표시 -->
+        <ins class="adsbygoogle"
+             style="display:block; background-color: #ddd; height: 100px; line-height: 100px;"
+             data-ad-client="ca-pub-0000000000000000"
+             data-ad-slot="0000000000"
+             data-ad-format="auto">
+             구글 애드센스 영역 (스크립트가 차단되면 이 박스가 통째로 사라지거나 내용이 비워집니다)
+        </ins>
+        <script>
+             (adsbygoogle = window.adsbygoogle || []).push({});
+        </script>
+    </div>
+
+    <h2>4. 광고 이미지 링크 테스트</h2>
+    <div class="ad-box">
+        <img src="https://via.placeholder.com/728x90.png?text=Ad+Banner" alt="광고 배너 이미지" class="ad-banner-image">
+        <p>이미지 주소나 클래스 이름에 'ad'가 들어가서 차단되는지 확인합니다.</p>
+    </div>
+
+</body>
+</html>
