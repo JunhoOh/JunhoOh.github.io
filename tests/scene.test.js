@@ -314,7 +314,7 @@ describe('buildHandRig', () => {
     ctrl.destroy();
   });
 
-  it('poses hand-right.glb into a palm-forward Korean finger heart with open crossed V-notch', async () => {
+  it('poses hand-right.glb into a palm-forward finger heart with thumb right over index left', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
@@ -329,8 +329,12 @@ describe('buildHandRig', () => {
     };
 
     const wrist = wp('wrist');
-    const idxTip = wp('index-finger-tip');
+    const thumbMeta = wp('thumb-metacarpal');
+    const thumbDistal = wp('thumb-phalanx-distal');
     const thumbTip = wp('thumb-tip');
+    const idxProx = wp('index-finger-phalanx-proximal');
+    const idxMid = wp('index-finger-phalanx-intermediate');
+    const idxTip = wp('index-finger-tip');
     const midTip = wp('middle-finger-tip');
     const ringTip = wp('ring-finger-tip');
     const pinkyTip = wp('pinky-finger-tip');
@@ -338,11 +342,14 @@ describe('buildHandRig', () => {
     // Palm faces toward the screen (+Z)
     expect(midTip.z).toBeGreaterThan(wrist.z + 0.2);
     expect(thumbTip.z).toBeGreaterThan(wrist.z + 0.4);
-    expect(idxTip.z).toBeGreaterThan(wrist.z + 0.5);
 
-    // Clear V-shaped heart lobes: thumb leans left (-X) and index leans right (+X) above curled fingers
-    expect(idxTip.x - thumbTip.x).toBeGreaterThan(0.35);
-    expect(Math.abs(idxTip.y - thumbTip.y)).toBeLessThan(0.25);
+    // Thumb points RIGHT (+X) while index points LEFT (-X) and sits underneath/behind the thumb
+    expect(thumbTip.x).toBeGreaterThan(thumbMeta.x + 0.2);
+    expect(idxTip.x).toBeLessThan(idxProx.x - 0.2);
+    expect(thumbTip.x).toBeGreaterThan(idxTip.x + 0.4);
+    expect(thumbDistal.z).toBeGreaterThan(idxMid.z + 0.1);
+
+    // Both crossed lobes rise well above the 3 curled fingers
     expect(idxTip.y).toBeGreaterThan(midTip.y + 0.5);
     expect(thumbTip.y).toBeGreaterThan(midTip.y + 0.5);
     expect(thumbTip.y).toBeGreaterThan(ringTip.y + 0.5);
@@ -354,7 +361,7 @@ describe('buildHandRig', () => {
     expect(badge.isMesh).toBe(true);
   });
 
-  it('toggles heartBadge visibility and suppresses mosaic when switching gesture to heart', () => {
+  it('tilts handPivot 45 deg forward, shows heartBadge, and suppresses mosaic in heart mode', () => {
     const frames = [];
     let renderedScene = null;
     const drawImage = vi.fn();
@@ -393,14 +400,17 @@ describe('buildHandRig', () => {
     frames.shift()(16);
 
     const heartBadge = renderedScene.getObjectByName('heartBadge');
+    const handPivot = renderedScene.getObjectByName('handPivot');
     expect(heartBadge).toBeTruthy();
     expect(heartBadge.visible).toBe(true);
+    expect(handPivot.rotation.x).toBeCloseTo(-Math.PI / 4, 4);
     expect(mosaicCanvas.style.display).toBe('none');
     expect(drawImage).not.toHaveBeenCalled();
 
     ctrl.setGesture('middle');
     frames.shift()(32);
     expect(heartBadge.visible).toBe(false);
+    expect(handPivot.rotation.x).toBeCloseTo(0, 4);
     expect(mosaicCanvas.style.display).toBe('block');
 
     ctrl.destroy();

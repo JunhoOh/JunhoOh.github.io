@@ -183,18 +183,29 @@ function applyFingerHeartPose(handScene) {
   rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.68);
   rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.98);
 
-  // Thumb stands tall & straight UP-LEFT (-X, +Y) passing cleanly in front (+Z) of the index crossing
-  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(-0.22, 0.92, 0.34));
-  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.05);
+  // Pre-mirror right-hand pose (mirrored across X by holder.scale.x = -1 in heart mode):
+  // thumb crosses UP-RIGHT (+X) in front (+Z), index crosses UP-LEFT (-X) underneath/behind thumb.
+  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(-0.32, 0.89, 0.33));
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.03);
 
-  // Index crosses diagonally UP-RIGHT (+X, +Y) behind the thumb to form an open crossed V-heart
-  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.68);
-  rotateBoneChain(indexChain, 1, LOCAL_X, -0.72);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -0.35);
-  rotateBoneChain(indexChain, 3, LOCAL_X, -0.15);
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.56);
+  rotateBoneChain(indexChain, 1, LOCAL_X, -0.46);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -0.26);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -0.14);
+  scaleFingerLength(indexChain, 1, 0.80);
 }
 
-function prepareHandHolder(handScene) {
+function configureHolderForGesture(holder, gesture) {
+  if (gesture === 'heart') {
+    holder.scale.set(-1, 1, 1);
+    holder.position.set(0.18, 0, 0);
+  } else {
+    holder.scale.set(1, 1, 1);
+    holder.position.set(0, 0, 0);
+  }
+}
+
+function prepareHandHolder(handScene, gesture = 'middle') {
   const skinMat = new THREE.MeshStandardMaterial({
     color: 0xe6ad8a,
     roughness: 0.56,
@@ -219,6 +230,7 @@ function prepareHandHolder(handScene) {
 
   const holder = new THREE.Group();
   holder.name = 'posedHandModel';
+  configureHolderForGesture(holder, gesture);
   holder.add(handScene);
   return holder;
 }
@@ -230,16 +242,16 @@ function prepareHandHolder(handScene) {
  */
 export function poseMiddleFingerHand(handScene) {
   applyMiddleFingerPose(handScene);
-  return prepareHandHolder(handScene);
+  return prepareHandHolder(handScene, 'middle');
 }
 
 /**
- * Poses the flat WebXR 25-bone right-hand GLB skeleton into a Korean finger heart:
- * thumb and index cross/pinch at the top while middle, ring, and pinky curl into the palm.
+ * Poses the flat WebXR 25-bone GLB skeleton into a palm-forward Korean finger heart:
+ * mirrored to left-hand orientation so thumb points RIGHT (+X) in front while index crosses LEFT (-X) underneath.
  */
 export function poseFingerHeartHand(handScene) {
   applyFingerHeartPose(handScene);
-  return prepareHandHolder(handScene);
+  return prepareHandHolder(handScene, 'heart');
 }
 
 /**
@@ -275,7 +287,7 @@ export function buildHeartBadge() {
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'heartBadge';
-  mesh.position.set(0.32, 1.32, 0.56);
+  mesh.position.set(-0.12, 1.32, 0.42);
   return mesh;
 }
 
@@ -709,6 +721,7 @@ export function createRadarScene(
   let mosaicEnabled = false;
   let activeGesture = 'middle';
   let loadedHandScene = null;
+  let loadedHandHolder = null;
   let restBoneState = null;
   let destroyed = false;
 
@@ -728,12 +741,16 @@ export function createRadarScene(
   };
 
   const applyActiveHandPose = () => {
+    rig.userData.handPivot.rotation.x = activeGesture === 'heart' ? -Math.PI / 4 : 0;
     if (!loadedHandScene || !restBoneState) return;
     restoreBoneRestState(loadedHandScene, restBoneState);
     if (activeGesture === 'heart') {
       applyFingerHeartPose(loadedHandScene);
     } else {
       applyMiddleFingerPose(loadedHandScene);
+    }
+    if (loadedHandHolder) {
+      configureHolderForGesture(loadedHandHolder, activeGesture);
     }
   };
 
@@ -747,8 +764,8 @@ export function createRadarScene(
         }
         restBoneState = captureBoneRestState(gltf.scene);
         loadedHandScene = gltf.scene;
+        loadedHandHolder = prepareHandHolder(loadedHandScene, activeGesture);
         applyActiveHandPose();
-        const posedHand = prepareHandHolder(loadedHandScene);
 
         const handPivot = rig.userData.handPivot;
         if (rig.userData.fallbackHand) {
@@ -756,7 +773,7 @@ export function createRadarScene(
           disposeSubtree(rig.userData.fallbackHand);
           rig.userData.fallbackHand = null;
         }
-        handPivot.add(posedHand);
+        handPivot.add(loadedHandHolder);
       },
       undefined,
       () => {
