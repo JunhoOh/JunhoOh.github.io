@@ -170,7 +170,7 @@ function applyMiddleFingerPose(handScene) {
 function applyFingerHeartPose(handScene) {
   const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
 
-  // Curl middle, ring, and pinky tightly into the palm
+  // Curl middle, ring, and pinky tightly into the palm (visible tucked on the left side in first-person view)
   rotateBoneChain(middleChain, 1, LOCAL_X, -1.72);
   rotateBoneChain(middleChain, 2, LOCAL_X, -1.75);
   rotateBoneChain(middleChain, 3, LOCAL_X, -1.05);
@@ -183,24 +183,26 @@ function applyFingerHeartPose(handScene) {
   rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.68);
   rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.98);
 
-  // Pre-mirror right-hand pose (mirrored across X by holder.scale.x = -1 in heart mode):
-  // thumb crosses UP-RIGHT (+X) in front (+Z), index crosses UP-LEFT (-X) underneath/behind thumb.
-  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(-0.32, 0.89, 0.33));
-  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.03);
+  // Index curls forward toward palm (-X in first-person view) right behind the thumb pad
+  rotateBoneChain(indexChain, 1, LOCAL_Y, -0.06);
+  rotateBoneChain(indexChain, 1, LOCAL_X, -0.92);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -0.42);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -0.22);
+  scaleFingerLength(indexChain, 1, 0.84);
 
-  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.56);
-  rotateBoneChain(indexChain, 1, LOCAL_X, -0.46);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -0.26);
-  rotateBoneChain(indexChain, 3, LOCAL_X, -0.14);
-  scaleFingerLength(indexChain, 1, 0.80);
+  // Thumb stands straight up in the foreground (+Z in first-person view), highest peak right above/in front of index
+  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(0.24, 0.94, 0.25));
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.04);
 }
 
 function configureHolderForGesture(holder, gesture) {
+  holder.scale.set(1, 1, 1);
   if (gesture === 'heart') {
-    holder.scale.set(-1, 1, 1);
-    holder.position.set(0.18, 0, 0);
+    // First-person right-hand radial view: thumb edge faces viewer (+Z), curled palm on left (-X), back on right (+X)
+    holder.rotation.set(0, -1.18, 0);
+    holder.position.set(0.14, 0, 0);
   } else {
-    holder.scale.set(1, 1, 1);
+    holder.rotation.set(0, 0, 0);
     holder.position.set(0, 0, 0);
   }
 }
@@ -287,7 +289,7 @@ export function buildHeartBadge() {
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'heartBadge';
-  mesh.position.set(-0.12, 1.32, 0.42);
+  mesh.position.set(-0.18, 1.25, 0.65);
   return mesh;
 }
 
@@ -741,7 +743,7 @@ export function createRadarScene(
   };
 
   const applyActiveHandPose = () => {
-    rig.userData.handPivot.rotation.x = activeGesture === 'heart' ? -Math.PI / 4 : 0;
+    rig.userData.handPivot.rotation.x = activeGesture === 'heart' ? -0.58 : 0;
     if (!loadedHandScene || !restBoneState) return;
     restoreBoneRestState(loadedHandScene, restBoneState);
     if (activeGesture === 'heart') {
@@ -925,7 +927,7 @@ export function createRadarScene(
       if (rig.userData.heartBadge && activeGesture === 'heart') {
         const pulse = 1 + Math.sin(elapsed * 4.4) * 0.08;
         rig.userData.heartBadge.scale.setScalar(pulse);
-        rig.userData.heartBadge.position.y = 1.32 + Math.sin(elapsed * 3.2) * 0.04;
+        rig.userData.heartBadge.position.y = 1.25 + Math.sin(elapsed * 3.2) * 0.04;
       }
       renderer.render(scene, camera);
       updateMiddleFingerMosaic();

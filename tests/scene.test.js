@@ -314,13 +314,16 @@ describe('buildHandRig', () => {
     ctrl.destroy();
   });
 
-  it('poses hand-right.glb into a palm-forward finger heart with thumb right over index left', async () => {
+  it('poses hand-right.glb to match the first-person right-hand finger heart view (첨부2)', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
 
+    const pivot = new THREE.Group();
+    pivot.rotation.x = -0.58;
     const posed = poseFingerHeartHand(gltf.scene);
-    posed.updateMatrixWorld(true);
+    pivot.add(posed);
+    pivot.updateMatrixWorld(true);
 
     const wp = (name) => {
       const obj = posed.getObjectByName(name);
@@ -329,31 +332,26 @@ describe('buildHandRig', () => {
     };
 
     const wrist = wp('wrist');
-    const thumbMeta = wp('thumb-metacarpal');
-    const thumbDistal = wp('thumb-phalanx-distal');
     const thumbTip = wp('thumb-tip');
-    const idxProx = wp('index-finger-phalanx-proximal');
-    const idxMid = wp('index-finger-phalanx-intermediate');
     const idxTip = wp('index-finger-tip');
-    const midTip = wp('middle-finger-tip');
-    const ringTip = wp('ring-finger-tip');
-    const pinkyTip = wp('pinky-finger-tip');
+    const midMid = wp('middle-finger-phalanx-intermediate');
+    const ringMid = wp('ring-finger-phalanx-intermediate');
+    const pinkyMid = wp('pinky-finger-phalanx-intermediate');
 
-    // Palm faces toward the screen (+Z)
-    expect(midTip.z).toBeGreaterThan(wrist.z + 0.2);
-    expect(thumbTip.z).toBeGreaterThan(wrist.z + 0.4);
+    // Pure unmirrored right hand turned into first-person radial view
+    expect(posed.scale.x).toBe(1);
 
-    // Thumb points RIGHT (+X) while index points LEFT (-X) and sits underneath/behind the thumb
-    expect(thumbTip.x).toBeGreaterThan(thumbMeta.x + 0.2);
-    expect(idxTip.x).toBeLessThan(idxProx.x - 0.2);
-    expect(thumbTip.x).toBeGreaterThan(idxTip.x + 0.4);
-    expect(thumbDistal.z).toBeGreaterThan(idxMid.z + 0.1);
+    // Thumb stands highest in the foreground (+Z) while index fingertip peeks out to the LEFT (-X) behind it
+    expect(thumbTip.z).toBeGreaterThan(idxTip.z + 0.1);
+    expect(thumbTip.y).toBeGreaterThan(idxTip.y);
+    expect(idxTip.x).toBeLessThan(thumbTip.x - 0.3);
 
-    // Both crossed lobes rise well above the 3 curled fingers
-    expect(idxTip.y).toBeGreaterThan(midTip.y + 0.5);
-    expect(thumbTip.y).toBeGreaterThan(midTip.y + 0.5);
-    expect(thumbTip.y).toBeGreaterThan(ringTip.y + 0.5);
-    expect(thumbTip.y).toBeGreaterThan(pinkyTip.y + 0.5);
+    // 3 curled fingers tuck neatly on the LEFT side of the wrist, below thumb/index tips
+    expect(midMid.x).toBeLessThan(wrist.x - 0.3);
+    expect(ringMid.x).toBeLessThan(wrist.x - 0.3);
+    expect(pinkyMid.x).toBeLessThan(wrist.x - 0.3);
+    expect(thumbTip.y).toBeGreaterThan(midMid.y + 0.4);
+    expect(idxTip.y).toBeGreaterThan(midMid.y + 0.3);
 
     // Sculpted 3D heart badge mesh is constructed cleanly
     const badge = buildHeartBadge();
@@ -361,7 +359,7 @@ describe('buildHandRig', () => {
     expect(badge.isMesh).toBe(true);
   });
 
-  it('tilts handPivot 45 deg forward, shows heartBadge, and suppresses mosaic in heart mode', () => {
+  it('tilts handPivot forward, shows heartBadge, and suppresses mosaic in heart mode', () => {
     const frames = [];
     let renderedScene = null;
     const drawImage = vi.fn();
@@ -403,7 +401,7 @@ describe('buildHandRig', () => {
     const handPivot = renderedScene.getObjectByName('handPivot');
     expect(heartBadge).toBeTruthy();
     expect(heartBadge.visible).toBe(true);
-    expect(handPivot.rotation.x).toBeCloseTo(-Math.PI / 4, 4);
+    expect(handPivot.rotation.x).toBeCloseTo(-0.58, 3);
     expect(mosaicCanvas.style.display).toBe('none');
     expect(drawImage).not.toHaveBeenCalled();
 
