@@ -5,6 +5,29 @@ const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
+const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.35, 0);
+const CAMERA_VIEW_DIR = new THREE.Vector3(0, 1.85, 4.75).normalize();
+const RIG_BOUNDING_RADIUS = 2.45;
+
+/**
+ * Frames the camera so the full 3D hand + radar ring + directional arrow stay inside
+ * viewport bounds across all yaw angles and portrait/landscape aspect ratios.
+ */
+export function fitCameraToRig(camera, aspect) {
+  const safeAspect = Math.max(0.2, aspect || 1);
+  const vHalf = THREE.MathUtils.degToRad(camera.fov * 0.5);
+  const hHalf = Math.atan(Math.tan(vHalf) * safeAspect);
+  const distance = Math.max(
+    RIG_BOUNDING_RADIUS / Math.sin(vHalf),
+    RIG_BOUNDING_RADIUS / Math.sin(hHalf),
+  );
+
+  camera.aspect = safeAspect;
+  camera.position.copy(CAMERA_LOOK_TARGET).addScaledVector(CAMERA_VIEW_DIR, distance);
+  camera.lookAt(CAMERA_LOOK_TARGET);
+  camera.updateProjectionMatrix();
+}
+
 function addSegment(parent, radiusTop, radiusBottom, length, material, wireMaterial) {
   const geo = new THREE.CapsuleGeometry((radiusTop + radiusBottom) * 0.5, Math.max(0.01, length), 6, 12);
   const mesh = new THREE.Mesh(geo, material);
@@ -245,20 +268,28 @@ export function buildHandRig() {
   return rig;
 }
 
-export function createRadarScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    alpha: true,
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
+export function createRadarScene(
+  canvas,
+  {
+    renderer: customRenderer = null,
+    requestFrame = (cb) => globalThis.requestAnimationFrame(cb),
+    cancelFrame = (id) => globalThis.cancelAnimationFrame(id),
+  } = {},
+) {
+  const renderer =
+    customRenderer ??
+    new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
   renderer.shadowMap.enabled = false;
   renderer.setPixelRatio(Math.min(globalThis.window?.devicePixelRatio || 1, 2));
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 30);
-  camera.position.set(0, 1.75, 4.75);
-  camera.lookAt(0, 0.25, 0);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
+  fitCameraToRig(camera, 1);
 
   // Crisp tactical rim + key lighting
   scene.add(new THREE.AmbientLight(0x3a6b58, 1.35));
@@ -297,7 +328,9 @@ export function createRadarScene(canvas) {
   };
 
   const setVisible = (visible) => {
-    isVisible = Boolean(visible);
+    const next = Boolean(visible);
+    if (next === isVisible) return;
+    isVisible = next;
     rig.visible = isVisible;
     if (isVisible) {
       currentYaw = desiredYaw;
@@ -314,13 +347,12 @@ export function createRadarScene(canvas) {
     if (destroyed || width <= 0 || height <= 0) return;
     renderer.setPixelRatio(Math.min(globalThis.window?.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    fitCameraToRig(camera, width / height);
   };
 
   const tick = (now) => {
     if (destroyed) return;
-    rafId = globalThis.requestAnimationFrame(tick);
+    rafId = requestFrame(tick);
 
     const dt = lastTime ? Math.min(0.1, (now - lastTime) / 1000) : 0.016;
     lastTime = now;
@@ -339,12 +371,12 @@ export function createRadarScene(canvas) {
   const start = () => {
     if (destroyed || rafId !== null) return;
     lastTime = 0;
-    rafId = globalThis.requestAnimationFrame(tick);
+    rafId = requestFrame(tick);
   };
 
   const stop = () => {
     if (rafId !== null) {
-      globalThis.cancelAnimationFrame(rafId);
+      cancelFrame(rafId);
       rafId = null;
     }
   };

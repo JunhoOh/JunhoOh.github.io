@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { buildHandRig } from '../src/scene.js';
+import { buildHandRig, fitCameraToRig, createRadarScene } from '../src/scene.js';
 
 describe('buildHandRig', () => {
   it('constructs palm, five named fingers, forward tilt toward -Z, and radar arrow along -Z', () => {
@@ -40,5 +40,80 @@ describe('buildHandRig', () => {
     const rig = buildHandRig();
     expect(Array.isArray(rig.userData.accentMaterials)).toBe(true);
     expect(rig.userData.accentMaterials.length).toBeGreaterThan(0);
+  });
+
+  it('keeps entire rig including directionArrow inside viewport on portrait and landscape aspects at all yaw angles', () => {
+    const rig = buildHandRig();
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
+    const aspects = [0.48, 0.56, 0.61, 1.0, 1.6];
+    const yaws = [0, Math.PI / 2, -Math.PI / 2, Math.PI];
+
+    for (const aspect of aspects) {
+      fitCameraToRig(camera, aspect);
+      camera.updateMatrixWorld(true);
+      for (const yaw of yaws) {
+        rig.rotation.y = yaw;
+        rig.updateMatrixWorld(true);
+
+        const points = [];
+        rig.traverse((obj) => {
+          if (!obj.isMesh) return;
+          obj.geometry.computeBoundingBox();
+          const box = obj.geometry.boundingBox;
+          for (const x of [box.min.x, box.max.x]) {
+            for (const y of [box.min.y, box.max.y]) {
+              for (const z of [box.min.z, box.max.z]) {
+                points.push(new THREE.Vector3(x, y, z).applyMatrix4(obj.matrixWorld));
+              }
+            }
+          }
+        });
+
+        for (const pt of points) {
+          const ndc = pt.clone().project(camera);
+          expect(Math.abs(ndc.x)).toBeLessThanOrEqual(0.95);
+          expect(Math.abs(ndc.y)).toBeLessThanOrEqual(0.95);
+        }
+      }
+    }
+  });
+
+  it('does not bypass smooth yaw interpolation when setVisible(true) is called repeatedly while locked', () => {
+    const frames = [];
+    let renderedScene = null;
+    const stubRenderer = {
+      shadowMap: { enabled: true },
+      setPixelRatio: vi.fn(),
+      setSize: vi.fn(),
+      render: vi.fn((scene) => {
+        renderedScene = scene;
+      }),
+      clear: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const ctrl = createRadarScene(null, {
+      renderer: stubRenderer,
+      requestFrame: (cb) => {
+        frames.push(cb);
+        return frames.length;
+      },
+      cancelFrame: vi.fn(),
+    });
+
+    ctrl.start();
+    ctrl.setTargetDelta(0);
+    ctrl.setVisible(true);
+    frames.shift()(16);
+    const rig = renderedScene.getObjectByName('targetRig');
+    expect(rig.rotation.y).toBeCloseTo(0, 4);
+
+    // Repeated sensor update calls setTargetDelta + setVisible(true)
+    ctrl.setTargetDelta(Math.PI / 2);
+    ctrl.setVisible(true);
+    frames.shift()(32); // 16ms later -> should smoothly step, NOT snap straight to -PI/2
+    expect(rig.rotation.y).toBeLessThan(-0.05);
+    expect(rig.rotation.y).toBeGreaterThan(-Math.PI / 2 + 0.2);
+
+    ctrl.destroy();
   });
 });
