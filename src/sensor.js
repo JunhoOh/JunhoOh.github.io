@@ -1,4 +1,11 @@
-import { computeDevicePose, normalizeAngle } from './orientation.js';
+import { Quaternion } from 'three';
+import {
+  computeDevicePose,
+  computeSimDeviceQuaternion,
+  normalizeAngle,
+} from './orientation.js';
+
+const MAX_SIM_PITCH_RAD = Math.PI / 2;
 
 export function createOrientationController({
   targetWindow = globalThis.window,
@@ -8,7 +15,9 @@ export function createOrientationController({
 } = {}) {
   let mode = 'sim';
   let headingRad = 0;
+  let pitchRad = 0;
   let rollRad = 0;
+  const deviceQuaternion = new Quaternion();
   let hasLiveSample = false;
   let permissionDenied = false;
   let listening = false;
@@ -26,7 +35,9 @@ export function createOrientationController({
   const getSnapshot = () => ({
     mode,
     headingRad,
+    pitchRad,
     rollRad,
+    deviceQuaternion: deviceQuaternion.clone(),
     hasLiveSample,
     permissionDenied,
   });
@@ -58,6 +69,7 @@ export function createOrientationController({
     const pose = computeDevicePose(alpha, beta, gamma, getScreenAngle());
     headingRad = pose.headingRad;
     rollRad = pose.rollRad;
+    deviceQuaternion.copy(pose.quaternion);
     hasLiveSample = true;
     mode = 'live';
     resolvePendingSample();
@@ -141,9 +153,16 @@ export function createOrientationController({
     return pendingPermissionPromise;
   };
 
-  const applyDragDeltaPx = (deltaX) => {
-    if (destroyed || mode === 'live' || !Number.isFinite(deltaX)) return;
-    headingRad = normalizeAngle(headingRad - deltaX * dragSensitivity);
+  const applyDragDeltaPx = (deltaX, deltaY = 0) => {
+    if (destroyed || mode === 'live') return;
+    const dx = Number.isFinite(deltaX) ? deltaX : 0;
+    const dy = Number.isFinite(deltaY) ? deltaY : 0;
+    headingRad = normalizeAngle(headingRad - dx * dragSensitivity);
+    pitchRad = Math.max(
+      -MAX_SIM_PITCH_RAD,
+      Math.min(MAX_SIM_PITCH_RAD, pitchRad + dy * dragSensitivity),
+    );
+    computeSimDeviceQuaternion(headingRad, pitchRad, deviceQuaternion);
     emitChange();
   };
 

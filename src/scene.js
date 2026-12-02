@@ -1,14 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { lerpAngle } from './orientation.js';
 import handGlbUrl from './assets/hand-right.glb?url';
 
 const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
-const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.30, 0);
-const CAMERA_VIEW_DIR = new THREE.Vector3(0, 1.35, 4.85).normalize();
+const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.25, 0);
+const CAMERA_VIEW_DIR = new THREE.Vector3(0, 0.45, 5.0).normalize();
 const RIG_BOUNDING_RADIUS = 2.45;
 
 const LOCAL_X = new THREE.Vector3(1, 0, 0);
@@ -470,21 +469,15 @@ export function createRadarScene(
   rimLight.position.set(-1.5, 2.4, -3.5);
   scene.add(rimLight);
 
-  const rollGroup = new THREE.Group();
-  rollGroup.name = 'rollGroup';
-
   const rig = buildHandRig();
   rig.visible = false;
-  rollGroup.add(rig);
-  scene.add(rollGroup);
+  scene.add(rig);
 
   let rafId = null;
   let lastTime = 0;
   let elapsed = 0;
-  let currentYaw = 0;
-  let desiredYaw = 0;
-  let currentRoll = 0;
-  let desiredRoll = 0;
+  const currentQuat = new THREE.Quaternion();
+  const desiredQuat = new THREE.Quaternion();
   let isVisible = false;
   let isOnTarget = false;
   let destroyed = false;
@@ -530,21 +523,22 @@ export function createRadarScene(
     isVisible = next;
     rig.visible = isVisible;
     if (isVisible) {
-      currentYaw = desiredYaw;
-      currentRoll = desiredRoll;
-      rig.rotation.y = currentYaw;
-      rollGroup.rotation.z = currentRoll;
+      currentQuat.copy(desiredQuat);
+      rig.quaternion.copy(currentQuat);
     }
   };
 
-  const setTargetDelta = (deltaRad) => {
-    if (!Number.isFinite(deltaRad)) return;
-    desiredYaw = -deltaRad;
-  };
-
-  const setDeviceRoll = (rollRad) => {
-    if (!Number.isFinite(rollRad)) return;
-    desiredRoll = rollRad;
+  const setTargetQuaternion = (quat) => {
+    if (
+      !quat ||
+      !Number.isFinite(quat.x) ||
+      !Number.isFinite(quat.y) ||
+      !Number.isFinite(quat.z) ||
+      !Number.isFinite(quat.w)
+    ) {
+      return;
+    }
+    desiredQuat.copy(quat).normalize();
   };
 
   const resize = (width, height) => {
@@ -564,10 +558,8 @@ export function createRadarScene(
 
     if (isVisible) {
       const alpha = Math.min(1, dt * 12);
-      currentYaw = lerpAngle(currentYaw, desiredYaw, alpha);
-      currentRoll = lerpAngle(currentRoll, desiredRoll, alpha);
-      rig.rotation.y = currentYaw;
-      rollGroup.rotation.z = currentRoll;
+      currentQuat.slerp(desiredQuat, alpha);
+      rig.quaternion.copy(currentQuat);
       rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.04;
       renderer.render(scene, camera);
     } else {
@@ -592,14 +584,13 @@ export function createRadarScene(
     if (destroyed) return;
     destroyed = true;
     stop();
-    disposeSubtree(rollGroup);
+    disposeSubtree(rig);
     renderer.dispose();
   };
 
   return {
     setVisible,
-    setTargetDelta,
-    setDeviceRoll,
+    setTargetQuaternion,
     setOnTarget,
     resize,
     start,

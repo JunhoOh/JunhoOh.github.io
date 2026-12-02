@@ -44,17 +44,25 @@ describe('buildHandRig', () => {
     expect(rig.userData.accentMaterials.length).toBeGreaterThan(0);
   });
 
-  it('keeps entire rig including directionArrow inside viewport on portrait and landscape aspects at all yaw angles', () => {
+  it('keeps entire rig including directionArrow inside viewport on portrait and landscape aspects at all yaws and pitches', () => {
     const rig = buildHandRig();
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
     const aspects = [0.48, 0.56, 0.61, 1.0, 1.6];
-    const yaws = [0, Math.PI / 2, -Math.PI / 2, Math.PI];
+    const orientations = [
+      new THREE.Euler(0, 0, 0),
+      new THREE.Euler(0, Math.PI / 2, 0),
+      new THREE.Euler(0, -Math.PI / 2, 0),
+      new THREE.Euler(0, Math.PI, 0),
+      new THREE.Euler(Math.PI / 4, 0, 0),
+      new THREE.Euler(-Math.PI / 4, 0, 0),
+      new THREE.Euler(Math.PI / 2, 0, 0),
+    ];
 
     for (const aspect of aspects) {
       fitCameraToRig(camera, aspect);
       camera.updateMatrixWorld(true);
-      for (const yaw of yaws) {
-        rig.rotation.y = yaw;
+      for (const euler of orientations) {
+        rig.quaternion.setFromEuler(euler);
         rig.updateMatrixWorld(true);
 
         const points = [];
@@ -80,7 +88,7 @@ describe('buildHandRig', () => {
     }
   });
 
-  it('does not bypass smooth yaw interpolation when setVisible(true) is called repeatedly while locked', () => {
+  it('does not bypass smooth 3D slerp when setVisible(true) is called repeatedly while locked', () => {
     const frames = [];
     let renderedScene = null;
     const stubRenderer = {
@@ -103,18 +111,21 @@ describe('buildHandRig', () => {
     });
 
     ctrl.start();
-    ctrl.setTargetDelta(0);
+    ctrl.setTargetQuaternion(new THREE.Quaternion());
     ctrl.setVisible(true);
     frames.shift()(16);
     const rig = renderedScene.getObjectByName('targetRig');
-    expect(rig.rotation.y).toBeCloseTo(0, 4);
+    expect(rig.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(0, 4);
 
-    // Repeated sensor update calls setTargetDelta + setVisible(true)
-    ctrl.setTargetDelta(Math.PI / 2);
+    // Repeated sensor update with both yaw & pitch calls setTargetQuaternion + setVisible(true)
+    const targetQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 4, -Math.PI / 2, 0, 'YXZ'));
+    ctrl.setTargetQuaternion(targetQ);
     ctrl.setVisible(true);
-    frames.shift()(32); // 16ms later -> should smoothly step, NOT snap straight to -PI/2
-    expect(rig.rotation.y).toBeLessThan(-0.05);
-    expect(rig.rotation.y).toBeGreaterThan(-Math.PI / 2 + 0.2);
+    frames.shift()(32); // 16ms later -> smoothly slerps toward targetQ, does NOT snap straight there
+    const angleFromStart = rig.quaternion.angleTo(new THREE.Quaternion());
+    const angleToTarget = rig.quaternion.angleTo(targetQ);
+    expect(angleFromStart).toBeGreaterThan(0.05);
+    expect(angleToTarget).toBeGreaterThan(0.2);
 
     ctrl.destroy();
   });
@@ -129,7 +140,7 @@ describe('buildHandRig', () => {
     expect(wireframeCount).toBe(0);
   });
 
-  it('counter-rolls the rig smoothly when screen roll changes', () => {
+  it('slerps pitch smoothly when phone tilts up or down', () => {
     const frames = [];
     let renderedScene = null;
     const stubRenderer = {
@@ -152,17 +163,17 @@ describe('buildHandRig', () => {
     });
 
     ctrl.start();
-    ctrl.setTargetDelta(0);
-    ctrl.setDeviceRoll(0);
+    ctrl.setTargetQuaternion(new THREE.Quaternion());
     ctrl.setVisible(true);
     frames.shift()(16);
 
-    ctrl.setDeviceRoll(Math.PI / 6);
+    const pitchDownQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 3);
+    ctrl.setTargetQuaternion(pitchDownQ);
     frames.shift()(32);
-    const rollGroup = renderedScene.getObjectByName('rollGroup');
-    expect(rollGroup).toBeTruthy();
-    expect(rollGroup.rotation.z).toBeGreaterThan(0.05);
-    expect(rollGroup.rotation.z).toBeLessThan(Math.PI / 6);
+    const rig = renderedScene.getObjectByName('targetRig');
+    const fingerDir = new THREE.Vector3(0, 1, 0).applyQuaternion(rig.quaternion);
+    expect(fingerDir.z).toBeGreaterThan(0.05);
+    expect(fingerDir.z).toBeLessThan(Math.sin(Math.PI / 3));
 
     ctrl.destroy();
   });

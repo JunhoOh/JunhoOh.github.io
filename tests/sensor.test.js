@@ -88,11 +88,13 @@ describe('createOrientationController', () => {
     ctrl.start();
     expect(win.addEventListener).toHaveBeenCalledTimes(1);
 
-    ctrl.applyDragDeltaPx(100);
+    ctrl.applyDragDeltaPx(100, 50);
     expect(ctrl.getSnapshot().headingRad).toBeCloseTo(-1, 5);
+    expect(ctrl.getSnapshot().pitchRad).toBeCloseTo(0.5, 5);
+    expect(ctrl.getSnapshot().deviceQuaternion).toBeTruthy();
 
     win.emit('deviceorientation', { alpha: 0, beta: 90, gamma: 0 });
-    ctrl.applyDragDeltaPx(100);
+    ctrl.applyDragDeltaPx(100, 50);
     expect(ctrl.getSnapshot().headingRad).toBeCloseTo(0, 5);
 
     ctrl.destroy();

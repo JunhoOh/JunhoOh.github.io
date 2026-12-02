@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
+import { Vector3 } from 'three';
 import {
   computeDevicePose,
+  computeDeviceQuaternion,
   computeHeadingFromOrientation,
+  computeSimDeviceQuaternion,
+  computeTargetRelativeQuaternion,
   normalizeAngle,
   shortestAngleDelta,
   lerpAngle,
@@ -75,5 +79,34 @@ describe('orientation math', () => {
     const flat = computeDevicePose(0, 0, 0);
     expect(deg(flat.headingRad)).toBeCloseTo(0, 3);
     expect(flat.rollRad).toBe(0);
+  });
+
+  it('tracks full 3D pitch, yaw, and roll relative to a gravity-upright locked target', () => {
+    // Tilt phone 45 deg UP (beta=135) while facing locked North (0): finger leans away (-Z) as you look from below
+    const qUp = computeDeviceQuaternion(0, 135, 0);
+    const relUp = computeTargetRelativeQuaternion(qUp, 0);
+    const fingerUp = new Vector3(0, 1, 0).applyQuaternion(relUp);
+    expect(fingerUp.y).toBeCloseTo(Math.SQRT1_2, 3);
+    expect(fingerUp.z).toBeCloseTo(-Math.SQRT1_2, 3);
+
+    // Tilt phone 45 deg DOWN (beta=45): finger tilts toward viewer (+Z) as you look down from above
+    const qDown = computeDeviceQuaternion(0, 45, 0);
+    const relDown = computeTargetRelativeQuaternion(qDown, 0);
+    const fingerDown = new Vector3(0, 1, 0).applyQuaternion(relDown);
+    expect(fingerDown.y).toBeCloseTo(Math.SQRT1_2, 3);
+    expect(fingerDown.z).toBeCloseTo(Math.SQRT1_2, 3);
+
+    // Phone flat on table (beta=0): finger points straight out of screen (+Z), arrow points to top of phone (+Y)
+    const qFlat = computeDeviceQuaternion(0, 0, 0);
+    const relFlat = computeTargetRelativeQuaternion(qFlat, 0);
+    const fingerFlat = new Vector3(0, 1, 0).applyQuaternion(relFlat);
+    const backFlat = new Vector3(0, 0, -1).applyQuaternion(relFlat);
+    expect(fingerFlat.z).toBeCloseTo(1, 3);
+    expect(backFlat.y).toBeCloseTo(1, 3);
+
+    // Sim quaternion matches real device quaternion for East yaw + 45 deg upward pitch
+    const qSim = computeSimDeviceQuaternion(Math.PI / 2, Math.PI / 4);
+    const qReal = computeDeviceQuaternion(270, 135, 0);
+    expect(Math.abs(qSim.dot(qReal))).toBeCloseTo(1, 4);
   });
 });

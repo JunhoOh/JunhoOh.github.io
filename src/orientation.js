@@ -1,12 +1,14 @@
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
 
 const TWO_PI = Math.PI * 2;
+const Y_AXIS = new Vector3(0, 1, 0);
 const Z_AXIS = new Vector3(0, 0, 1);
 const Q1_NEG_90_X = new Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
 
 const _euler = new Euler();
 const _q0 = new Quaternion();
 const _qScratch = new Quaternion();
+const _qWorldTarget = new Quaternion();
 const _back = new Vector3();
 const _top = new Vector3();
 const _right = new Vector3();
@@ -56,7 +58,29 @@ export function computeDevicePose(alphaDeg, betaDeg, gammaDeg, screenAngleDeg = 
   const rawRoll = uprightMag > 1e-4 ? Math.atan2(-_right.y, _top.y) : 0;
   const rollRad = normalizeAngle(rawRoll * rollWeight);
 
-  return { headingRad, rollRad };
+  return { headingRad, rollRad, quaternion: _qScratch.clone() };
+}
+
+/**
+ * Builds a simulated device world-frame quaternion matching computeDeviceQuaternion()
+ * for desktop drag testing (headingRad = clockwise yaw, pitchRad = upward tilt from upright).
+ */
+export function computeSimDeviceQuaternion(headingRad, pitchRad = 0, target = new Quaternion()) {
+  _euler.set(pitchRad, -headingRad, 0, 'YXZ');
+  return target.setFromEuler(_euler);
+}
+
+/**
+ * Computes the 3D orientation of a gravity-upright target facing lockedHeadingRad
+ * as seen from the phone's current 3D pose (full yaw + pitch + roll, zero gimbal lock).
+ */
+export function computeTargetRelativeQuaternion(
+  deviceQuaternion,
+  lockedHeadingRad,
+  target = new Quaternion(),
+) {
+  _qWorldTarget.setFromAxisAngle(Y_AXIS, -lockedHeadingRad);
+  return target.copy(deviceQuaternion).invert().multiply(_qWorldTarget);
 }
 
 export function computeHeadingFromOrientation(

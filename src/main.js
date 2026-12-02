@@ -1,6 +1,7 @@
 import './style.css';
 import { createAppState } from './app-state.js';
 import { createCameraController } from './camera.js';
+import { computeTargetRelativeQuaternion } from './orientation.js';
 import { createOrientationController } from './sensor.js';
 import { createRadarScene } from './scene.js';
 
@@ -44,6 +45,7 @@ const radarScene = createRadarScene(canvasEl);
 let isLocking = false;
 let activePointerId = null;
 let lastPointerX = 0;
+let lastPointerY = 0;
 
 function updateCompassTape(headingRad) {
   const deg = (((headingRad * 180) / Math.PI) % 360 + 360) % 360;
@@ -70,8 +72,11 @@ function renderHud(sensorSnap) {
 
   const isLocked = vm.phase === 'LOCKED';
   canvasEl.style.visibility = isLocked ? 'visible' : 'hidden';
-  radarScene.setTargetDelta(vm.deltaRad);
-  radarScene.setDeviceRoll(sensorSnap.rollRad ?? 0);
+  if (isLocked && sensorSnap.deviceQuaternion) {
+    const lockedHeading = appState.getState().lockedHeadingRad ?? 0;
+    const relQuat = computeTargetRelativeQuaternion(sensorSnap.deviceQuaternion, lockedHeading);
+    radarScene.setTargetQuaternion(relQuat);
+  }
   radarScene.setOnTarget(vm.onTarget);
   radarScene.setVisible(isLocked);
 }
@@ -139,19 +144,22 @@ actionBtnEl.addEventListener('click', async () => {
   }
 });
 
-// Desktop / non-sensor drag-to-rotate fallback
+// Desktop / non-sensor drag-to-rotate fallback (horizontal yaw + vertical pitch)
 stageEl.addEventListener('pointerdown', (e) => {
   if (activePointerId !== null) return;
   activePointerId = e.pointerId;
   lastPointerX = e.clientX;
+  lastPointerY = e.clientY;
   stageEl.setPointerCapture?.(e.pointerId);
 });
 
 stageEl.addEventListener('pointermove', (e) => {
   if (e.pointerId !== activePointerId) return;
   const dx = e.clientX - lastPointerX;
+  const dy = e.clientY - lastPointerY;
   lastPointerX = e.clientX;
-  sensor.applyDragDeltaPx(dx);
+  lastPointerY = e.clientY;
+  sensor.applyDragDeltaPx(dx, dy);
 });
 
 function releasePointer(e) {
