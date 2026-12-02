@@ -314,7 +314,7 @@ describe('buildHandRig', () => {
     ctrl.destroy();
   });
 
-  it('poses hand-right.glb into a Korean finger heart with pinched thumb/index and curled other fingers', async () => {
+  it('poses hand-right.glb into a palm-forward Korean finger heart with open crossed V-notch', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
@@ -328,18 +328,25 @@ describe('buildHandRig', () => {
       return obj.getWorldPosition(new THREE.Vector3());
     };
 
+    const wrist = wp('wrist');
     const idxTip = wp('index-finger-tip');
     const thumbTip = wp('thumb-tip');
     const midTip = wp('middle-finger-tip');
     const ringTip = wp('ring-finger-tip');
     const pinkyTip = wp('pinky-finger-tip');
 
-    // Thumb and index pinch close together above the 3 curled fingers
-    expect(idxTip.distanceTo(thumbTip)).toBeLessThan(0.35);
+    // Palm faces toward the screen (+Z)
+    expect(midTip.z).toBeGreaterThan(wrist.z + 0.2);
+    expect(thumbTip.z).toBeGreaterThan(wrist.z + 0.4);
+    expect(idxTip.z).toBeGreaterThan(wrist.z + 0.5);
+
+    // Clear V-shaped heart lobes: thumb leans left (-X) and index leans right (+X) above curled fingers
+    expect(idxTip.x - thumbTip.x).toBeGreaterThan(0.35);
+    expect(Math.abs(idxTip.y - thumbTip.y)).toBeLessThan(0.25);
     expect(idxTip.y).toBeGreaterThan(midTip.y + 0.5);
-    expect(thumbTip.y).toBeGreaterThan(midTip.y + 0.4);
-    expect(thumbTip.y).toBeGreaterThan(ringTip.y + 0.4);
-    expect(thumbTip.y).toBeGreaterThan(pinkyTip.y + 0.4);
+    expect(thumbTip.y).toBeGreaterThan(midTip.y + 0.5);
+    expect(thumbTip.y).toBeGreaterThan(ringTip.y + 0.5);
+    expect(thumbTip.y).toBeGreaterThan(pinkyTip.y + 0.5);
 
     // Sculpted 3D heart badge mesh is constructed cleanly
     const badge = buildHeartBadge();

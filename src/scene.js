@@ -23,6 +23,25 @@ const HAND_ORIENT_BASIS = new THREE.Matrix4().makeBasis(
   new THREE.Vector3(0, -1, 0),
   new THREE.Vector3(-1, 0, 0),
 );
+const HAND_ORIENT_QUAT_INV = new THREE.Quaternion()
+  .setFromRotationMatrix(HAND_ORIENT_BASIS)
+  .invert();
+
+function aimBoneChainWorld(bones, startIndex, desiredWorldDir) {
+  const pivot = bones[startIndex];
+  const end = bones[bones.length - 1];
+  if (!pivot || !end) return;
+  const currentDir = end.position.clone().sub(pivot.position).normalize();
+  const targetArmatureDir = desiredWorldDir.clone().normalize().applyQuaternion(HAND_ORIENT_QUAT_INV);
+  const deltaQ = new THREE.Quaternion().setFromUnitVectors(currentDir, targetArmatureDir);
+  const origin = pivot.position.clone();
+  for (let i = startIndex; i < bones.length; i += 1) {
+    const bone = bones[i];
+    if (!bone) continue;
+    bone.position.sub(origin).applyQuaternion(deltaQ).add(origin);
+    bone.quaternion.premultiply(deltaQ);
+  }
+}
 
 function rotateBoneChain(bones, jointIndex, localAxis, angleRad) {
   const pivot = bones[jointIndex];
@@ -152,29 +171,27 @@ function applyFingerHeartPose(handScene) {
   const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
 
   // Curl middle, ring, and pinky tightly into the palm
-  rotateBoneChain(middleChain, 1, LOCAL_X, -1.68);
-  rotateBoneChain(middleChain, 2, LOCAL_X, -1.72);
-  rotateBoneChain(middleChain, 3, LOCAL_X, -1.00);
+  rotateBoneChain(middleChain, 1, LOCAL_X, -1.72);
+  rotateBoneChain(middleChain, 2, LOCAL_X, -1.75);
+  rotateBoneChain(middleChain, 3, LOCAL_X, -1.05);
 
-  rotateBoneChain(ringChain, 1, LOCAL_X, -1.70);
-  rotateBoneChain(ringChain, 2, LOCAL_X, -1.70);
-  rotateBoneChain(ringChain, 3, LOCAL_X, -1.00);
+  rotateBoneChain(ringChain, 1, LOCAL_X, -1.72);
+  rotateBoneChain(ringChain, 2, LOCAL_X, -1.72);
+  rotateBoneChain(ringChain, 3, LOCAL_X, -1.02);
 
-  rotateBoneChain(pinkyChain, 1, LOCAL_X, -1.72);
-  rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.65);
-  rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.95);
+  rotateBoneChain(pinkyChain, 1, LOCAL_X, -1.74);
+  rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.68);
+  rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.98);
 
-  // Arch index upward-right and sweep thumb upward-left across it to form a Korean finger heart
-  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.42);
-  rotateBoneChain(indexChain, 1, LOCAL_X, -0.82);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -0.68);
-  rotateBoneChain(indexChain, 3, LOCAL_X, -0.35);
+  // Thumb stands tall & straight UP-LEFT (-X, +Y) passing cleanly in front (+Z) of the index crossing
+  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(-0.22, 0.92, 0.34));
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.05);
 
-  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.68);
-  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.56);
-  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.50);
-  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.10);
-  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.05);
+  // Index crosses diagonally UP-RIGHT (+X, +Y) behind the thumb to form an open crossed V-heart
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.68);
+  rotateBoneChain(indexChain, 1, LOCAL_X, -0.72);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -0.35);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -0.15);
 }
 
 function prepareHandHolder(handScene) {
@@ -258,7 +275,7 @@ export function buildHeartBadge() {
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'heartBadge';
-  mesh.position.set(0.26, 1.32, 0.50);
+  mesh.position.set(0.32, 1.32, 0.56);
   return mesh;
 }
 
