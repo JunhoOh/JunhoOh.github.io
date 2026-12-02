@@ -463,11 +463,12 @@ describe('buildHandRig', () => {
     expect(Math.abs(thumbTip.x - thumbProx.x)).toBeLessThan(0.08);
     expect(Math.abs(thumbTip.z - thumbProx.z)).toBeLessThan(0.08);
 
-    // All 4 curled fingers stack vertically from index (top) down to pinky (bottom) on the left of the wrist
+    // All 4 curled fingers stack vertically from index (top) down to pinky (bottom) and face forward (-Z) ahead of wrist (+Z)
     expect(idxMid.y).toBeGreaterThan(midMid.y + 0.1);
     expect(midMid.y).toBeGreaterThan(ringMid.y + 0.1);
     expect(ringMid.y).toBeGreaterThan(pinkyMid.y + 0.1);
     expect(idxMid.x).toBeLessThan(thumbTip.x - 0.3);
     expect(wrist.x).toBeGreaterThan(thumbTip.x + 0.3);
+    expect(idxMid.z).toBeLessThan(wrist.z - 0.3);
   });
 });

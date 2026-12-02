@@ -221,9 +221,9 @@ function configureHolderForGesture(holder, gesture) {
     holder.rotation.set(0, -1.18, 0);
     holder.position.set(0.14, 0, 0);
   } else if (gesture === 'good') {
-    // Classic side-3/4 thumbs-up: thumb points straight up (+Y) while 4 curled fingers stack facing viewer
-    holder.rotation.set(0, -0.24, 1.40);
-    holder.position.set(0.10, 0.08, -0.15);
+    // Forward-facing first-person thumbs-up: rotated 45 deg right so fist aims toward target (-Z) while thumb stands straight up (+Y)
+    holder.rotation.set(0, -1.03, 1.40);
+    holder.position.set(0.16, 0.08, 0.02);
   } else {
     holder.rotation.set(0, 0, 0);
     holder.position.set(0, 0, 0);
