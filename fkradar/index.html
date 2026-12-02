@@ -9,8 +9,8 @@
     />
     <meta name="theme-color" content="#050a08" />
     <title>TARGET RADAR</title>
-    <script type="module" crossorigin src="./assets/index-D-xlif2a.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DGAc6_dz.css">
+    <script type="module" crossorigin src="./assets/index-gKQ-Fjix.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Gl6oDGKu.css">
   </head>
   <body>
     <main
@@ -30,39 +30,120 @@
       <div class="corner corner-bl" aria-hidden="true"></div>
       <div class="corner corner-br" aria-hidden="true"></div>
 
-      <section id="select-screen" class="select-screen" aria-label="손가락 선택">
+      <section
+        id="select-screen"
+        class="select-screen"
+        data-preview-gesture="heart"
+        aria-label="손가락 선택"
+      >
         <div class="select-header">
           <div class="select-eyebrow">3D DIRECTION RADAR</div>
           <h1 class="select-title">TARGET RADAR</h1>
-          <p class="select-subtitle">타깃에게 고정할 손가락을 선택하세요</p>
         </div>
 
-        <div class="gesture-grid">
-          <button class="gesture-card gesture-card-heart" type="button" data-gesture="heart">
-            <span class="gesture-icon" aria-hidden="true">🫰</span>
-            <span class="gesture-info">
-              <span class="gesture-name">손가락 하트</span>
-              <span class="gesture-desc">좋아하는 대상 방향으로 하트 고정</span>
-            </span>
-            <span class="gesture-arrow" aria-hidden="true">→</span>
-          </button>
+        <div class="revolver-readout" aria-live="polite">
+          <span id="preview-icon" class="revolver-preview-icon" aria-hidden="true">🫰</span>
+          <div class="revolver-preview-copy">
+            <div class="revolver-preview-tag">LOADED CHAMBER</div>
+            <div id="preview-name" class="revolver-preview-name">손가락 하트</div>
+            <div id="preview-desc" class="revolver-preview-desc">좋아하는 대상 방향으로 하트 고정</div>
+          </div>
+        </div>
 
-          <button class="gesture-card gesture-card-good" type="button" data-gesture="good">
-            <span class="gesture-icon" aria-hidden="true">👍</span>
-            <span class="gesture-info">
-              <span class="gesture-name">굿 손가락</span>
-              <span class="gesture-desc">최고인 대상 방향으로 엄지 고정</span>
-            </span>
-            <span class="gesture-arrow" aria-hidden="true">→</span>
-          </button>
+        <div id="revolver-stage" class="revolver-stage" aria-label="리볼버 제스처 휠">
+          <div class="revolver-hint" aria-hidden="true">
+            <svg class="revolver-arc-svg" viewBox="0 0 110 260" fill="none">
+              <path
+                class="revolver-arc-path"
+                d="M 96 18 C 34 46, 20 100, 22 132 C 24 172, 42 216, 92 242"
+              />
+              <path class="revolver-arc-head" d="M 80 245 L 96 243 L 88 229" />
+            </svg>
+            <span class="revolver-hint-label">엄지로<br />돌려 선택</span>
+          </div>
 
-          <button class="gesture-card gesture-card-middle" type="button" data-gesture="middle">
-            <span class="gesture-icon" aria-hidden="true">🖕</span>
-            <span class="gesture-info">
-              <span class="gesture-name">가운데 손가락</span>
-              <span class="gesture-desc">타깃 방향으로 끝까지 고정</span>
-            </span>
-            <span class="gesture-arrow" aria-hidden="true">→</span>
+          <div class="revolver-notch" aria-hidden="true">
+            <span class="revolver-notch-arrow"></span>
+          </div>
+
+          <div id="revolver-wheel" class="revolver-wheel">
+            <div id="revolver-disc" class="revolver-disc" style="--wheel-rot: 0deg">
+              <div class="revolver-rim" aria-hidden="true"></div>
+              <div class="revolver-hub" aria-hidden="true"></div>
+
+              <button
+                class="revolver-chamber"
+                type="button"
+                data-chamber="0"
+                data-gesture="heart"
+                data-active="true"
+                style="--chamber-angle: 180deg"
+                aria-label="손가락 하트"
+              >
+                <span class="revolver-chamber-inner">🫰</span>
+              </button>
+              <button
+                class="revolver-chamber"
+                type="button"
+                data-chamber="1"
+                data-gesture="good"
+                data-active="false"
+                style="--chamber-angle: 240deg"
+                aria-label="굿 손가락"
+              >
+                <span class="revolver-chamber-inner">👍</span>
+              </button>
+              <button
+                class="revolver-chamber"
+                type="button"
+                data-chamber="2"
+                data-gesture="middle"
+                data-active="false"
+                style="--chamber-angle: 300deg"
+                aria-label="가운데 손가락"
+              >
+                <span class="revolver-chamber-inner">🖕</span>
+              </button>
+              <button
+                class="revolver-chamber"
+                type="button"
+                data-chamber="3"
+                data-gesture="heart"
+                data-active="false"
+                style="--chamber-angle: 0deg"
+                aria-label="손가락 하트"
+              >
+                <span class="revolver-chamber-inner">🫰</span>
+              </button>
+              <button
+                class="revolver-chamber"
+                type="button"
+                data-chamber="4"
+                data-gesture="good"
+                data-active="false"
+                style="--chamber-angle: 60deg"
+                aria-label="굿 손가락"
+              >
+                <span class="revolver-chamber-inner">👍</span>
+              </button>
+              <button
+                class="revolver-chamber"
+                type="button"
+                data-chamber="5"
+                data-gesture="middle"
+                data-active="false"
+                style="--chamber-angle: 120deg"
+                aria-label="가운데 손가락"
+              >
+                <span class="revolver-chamber-inner">🖕</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="select-footer">
+          <button id="select-confirm-btn" class="select-confirm-btn" type="button">
+            하트 조준 시작
           </button>
         </div>
       </section>
