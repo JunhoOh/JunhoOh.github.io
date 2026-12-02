@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  computeDevicePose,
   computeHeadingFromOrientation,
   normalizeAngle,
   shortestAngleDelta,
@@ -58,5 +59,21 @@ describe('orientation math', () => {
     expect(radToAzimuthDeg(Math.PI / 2)).toBe(90);
     expect(radToAzimuthDeg(-Math.PI / 2)).toBe(270);
     expect(radToAzimuthDeg(-0.0001)).toBe(0);
+  });
+
+  it('computes gravity-aligned screen roll compensation when twisted upright and fades to 0 when flat', () => {
+    const upright = computeDevicePose(0, 90, 0);
+    expect(deg(upright.headingRad)).toBeCloseTo(0, 3);
+    expect(deg(upright.rollRad)).toBeCloseTo(0, 3);
+
+    // Upright facing North rolled 30 deg clockwise -> +30 deg counter-roll keeps 3D hand vertical
+    const rolledCw = computeDevicePose(270, 60, 90);
+    expect(deg(rolledCw.headingRad)).toBeCloseTo(0, 3);
+    expect(deg(rolledCw.rollRad)).toBeCloseTo(30, 3);
+
+    // Flat on table -> roll eases cleanly to 0 without NaN
+    const flat = computeDevicePose(0, 0, 0);
+    expect(deg(flat.headingRad)).toBeCloseTo(0, 3);
+    expect(flat.rollRad).toBe(0);
   });
 });

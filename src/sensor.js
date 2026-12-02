@@ -1,4 +1,4 @@
-import { computeHeadingFromOrientation, normalizeAngle } from './orientation.js';
+import { computeDevicePose, normalizeAngle } from './orientation.js';
 
 export function createOrientationController({
   targetWindow = globalThis.window,
@@ -8,6 +8,7 @@ export function createOrientationController({
 } = {}) {
   let mode = 'sim';
   let headingRad = 0;
+  let rollRad = 0;
   let hasLiveSample = false;
   let permissionDenied = false;
   let listening = false;
@@ -25,6 +26,7 @@ export function createOrientationController({
   const getSnapshot = () => ({
     mode,
     headingRad,
+    rollRad,
     hasLiveSample,
     permissionDenied,
   });
@@ -53,7 +55,9 @@ export function createOrientationController({
     if (!Number.isFinite(alpha) || !Number.isFinite(beta) || !Number.isFinite(gamma)) {
       return;
     }
-    headingRad = computeHeadingFromOrientation(alpha, beta, gamma, getScreenAngle());
+    const pose = computeDevicePose(alpha, beta, gamma, getScreenAngle());
+    headingRad = pose.headingRad;
+    rollRad = pose.rollRad;
     hasLiveSample = true;
     mode = 'live';
     resolvePendingSample();

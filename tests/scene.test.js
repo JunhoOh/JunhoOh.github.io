@@ -116,4 +116,52 @@ describe('buildHandRig', () => {
 
     ctrl.destroy();
   });
+
+  it('renders a natural non-cyber hand without wireframe meshes on handPivot', () => {
+    const rig = buildHandRig();
+    const handPivot = rig.getObjectByName('handPivot');
+    let wireframeCount = 0;
+    handPivot.traverse((obj) => {
+      if (obj.isMesh && obj.material?.wireframe) wireframeCount += 1;
+    });
+    expect(wireframeCount).toBe(0);
+  });
+
+  it('counter-rolls the rig smoothly when screen roll changes', () => {
+    const frames = [];
+    let renderedScene = null;
+    const stubRenderer = {
+      shadowMap: { enabled: true },
+      setPixelRatio: vi.fn(),
+      setSize: vi.fn(),
+      render: vi.fn((scene) => {
+        renderedScene = scene;
+      }),
+      clear: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const ctrl = createRadarScene(null, {
+      renderer: stubRenderer,
+      requestFrame: (cb) => {
+        frames.push(cb);
+        return frames.length;
+      },
+      cancelFrame: vi.fn(),
+    });
+
+    ctrl.start();
+    ctrl.setTargetDelta(0);
+    ctrl.setDeviceRoll(0);
+    ctrl.setVisible(true);
+    frames.shift()(16);
+
+    ctrl.setDeviceRoll(Math.PI / 6);
+    frames.shift()(32);
+    const rollGroup = renderedScene.getObjectByName('rollGroup');
+    expect(rollGroup).toBeTruthy();
+    expect(rollGroup.rotation.z).toBeGreaterThan(0.05);
+    expect(rollGroup.rotation.z).toBeLessThan(Math.PI / 6);
+
+    ctrl.destroy();
+  });
 });

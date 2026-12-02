@@ -32,6 +32,11 @@ describe('createOrientationController', () => {
     win.emit('deviceorientation', { alpha: 270, beta: 90, gamma: 0 });
     expect(ctrl.getSnapshot().mode).toBe('live');
     expect(ctrl.getSnapshot().headingRad).toBeCloseTo(Math.PI / 2, 3);
+    expect(ctrl.getSnapshot().rollRad).toBeCloseTo(0, 3);
+
+    win.emit('deviceorientation', { alpha: 270, beta: 60, gamma: 90 });
+    expect(ctrl.getSnapshot().headingRad).toBeCloseTo(0, 3);
+    expect(ctrl.getSnapshot().rollRad).toBeCloseTo(Math.PI / 6, 3);
   });
 
   it('requires permission on iOS, transitions to live on grant+sample, and deduplicates listeners', async () => {

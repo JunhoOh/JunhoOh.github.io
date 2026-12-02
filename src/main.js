@@ -67,6 +67,7 @@ function renderHud(sensorSnap) {
 
   const isLocked = vm.phase === 'LOCKED';
   radarScene.setTargetDelta(vm.deltaRad);
+  radarScene.setDeviceRoll(sensorSnap.rollRad ?? 0);
   radarScene.setOnTarget(vm.onTarget);
   radarScene.setVisible(isLocked);
 }
@@ -132,6 +133,8 @@ stageEl.addEventListener('pointerup', releasePointer);
 stageEl.addEventListener('pointercancel', releasePointer);
 
 window.addEventListener('resize', syncCanvasSize);
+window.addEventListener('orientationchange', syncCanvasSize);
+window.screen?.orientation?.addEventListener?.('change', syncCanvasSize);
 window.addEventListener('beforeunload', () => {
   sensor.destroy();
   radarScene.destroy();

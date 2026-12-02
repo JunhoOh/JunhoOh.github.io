@@ -9,6 +9,7 @@ const _q0 = new Quaternion();
 const _qScratch = new Quaternion();
 const _back = new Vector3();
 const _top = new Vector3();
+const _right = new Vector3();
 
 /**
  * Converts W3C DeviceOrientationEvent Euler angles (deg) and screen rotation (deg)
@@ -35,23 +36,36 @@ export function computeDeviceQuaternion(
 
 /**
  * Computes continuous horizontal heading in radians (-PI, PI] (0 = North/-Z, +PI/2 = East/+X)
- * without gimbal lock across upright (90 deg), angled (45 deg), flat (0 deg), and upward holds.
+ * and gravity-aligned counter-roll in radians so the 3D model stays level even when the phone twists.
  */
+export function computeDevicePose(alphaDeg, betaDeg, gammaDeg, screenAngleDeg = 0) {
+  computeDeviceQuaternion(alphaDeg, betaDeg, gammaDeg, screenAngleDeg, _qScratch);
+  _back.set(0, 0, -1).applyQuaternion(_qScratch);
+  _top.set(0, 1, 0).applyQuaternion(_qScratch);
+  _right.set(1, 0, 0).applyQuaternion(_qScratch);
+
+  // Blend top-of-phone horizontal direction as the phone tilts away from vertical (beta = 90 deg).
+  const s = -_back.y;
+  const dirX = _back.x + s * _top.x;
+  const dirZ = _back.z + s * _top.z;
+  const headingRad = normalizeAngle(Math.atan2(dirX, -dirZ));
+
+  // Screen roll fades smoothly to 0 when laid flat so gravity projection never jitters on a table.
+  const uprightMag = Math.hypot(_right.y, _top.y);
+  const rollWeight = Math.min(1, uprightMag / 0.35);
+  const rawRoll = uprightMag > 1e-4 ? Math.atan2(-_right.y, _top.y) : 0;
+  const rollRad = normalizeAngle(rawRoll * rollWeight);
+
+  return { headingRad, rollRad };
+}
+
 export function computeHeadingFromOrientation(
   alphaDeg,
   betaDeg,
   gammaDeg,
   screenAngleDeg = 0,
 ) {
-  computeDeviceQuaternion(alphaDeg, betaDeg, gammaDeg, screenAngleDeg, _qScratch);
-  _back.set(0, 0, -1).applyQuaternion(_qScratch);
-  _top.set(0, 1, 0).applyQuaternion(_qScratch);
-
-  // Blend top-of-phone horizontal direction as the phone tilts away from vertical (beta = 90 deg).
-  const s = -_back.y;
-  const dirX = _back.x + s * _top.x;
-  const dirZ = _back.z + s * _top.z;
-  return normalizeAngle(Math.atan2(dirX, -dirZ));
+  return computeDevicePose(alphaDeg, betaDeg, gammaDeg, screenAngleDeg).headingRad;
 }
 
 export function normalizeAngle(radians) {

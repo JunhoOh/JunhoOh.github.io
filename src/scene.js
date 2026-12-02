@@ -28,201 +28,218 @@ export function fitCameraToRig(camera, aspect) {
   camera.updateProjectionMatrix();
 }
 
-function addSegment(parent, radiusTop, radiusBottom, length, material, wireMaterial) {
-  const geo = new THREE.CapsuleGeometry((radiusTop + radiusBottom) * 0.5, Math.max(0.01, length), 6, 12);
+function addSkinSegment(parent, radius, length, material) {
+  const geo = new THREE.CapsuleGeometry(radius, Math.max(0.01, length), 10, 16);
   const mesh = new THREE.Mesh(geo, material);
   parent.add(mesh);
-  if (wireMaterial) {
-    const wire = new THREE.Mesh(geo, wireMaterial);
-    wire.scale.setScalar(1.015);
-    parent.add(wire);
-  }
   return mesh;
 }
 
-function buildCurledFinger(name, { x, y, scale, bodyMat, wireMat, accentMat }) {
+function buildCurledFinger(name, { x, y, scale, skinMat, creaseMat, nailMat }) {
   const group = new THREE.Group();
   group.name = name;
   group.position.set(x, y, -0.02);
 
-  // MCP knuckle
-  const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.115 * scale, 10, 10), bodyMat);
+  // MCP knuckle mound
+  const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.12 * scale, 12, 12), skinMat);
   group.add(knuckle);
 
-  // Proximal phalanx projecting forward (+Z)
+  // Proximal phalanx extending forward (+Z)
   const prox = new THREE.Group();
   prox.rotation.x = 1.42;
-  const proxMesh = addSegment(prox, 0.105 * scale, 0.11 * scale, 0.24 * scale, bodyMat, wireMat);
-  proxMesh.position.y = 0.15 * scale;
+  const proxMesh = addSkinSegment(prox, 0.112 * scale, 0.22 * scale, skinMat);
+  proxMesh.position.y = 0.14 * scale;
   group.add(prox);
 
-  // Middle + distal curled down into palm (+Z, -Y)
+  // Subtle knuckle crease shadow under bend
+  const pip = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 10, 10), creaseMat);
+  pip.position.set(0, 0.02 * scale, 0.28 * scale);
+  group.add(pip);
+
+  // Middle + distal curled snugly into palm (+Z, -Y)
   const curl = new THREE.Group();
-  curl.position.set(0, 0.03 * scale, 0.30 * scale);
-  curl.rotation.x = 2.85;
-  const midMesh = addSegment(curl, 0.095 * scale, 0.10 * scale, 0.24 * scale, bodyMat, wireMat);
+  curl.position.set(0, 0.02 * scale, 0.30 * scale);
+  curl.rotation.x = 2.86;
+  const midMesh = addSkinSegment(curl, 0.102 * scale, 0.22 * scale, skinMat);
   midMesh.position.y = 0.14 * scale;
 
-  // Fingernail accent hint at curled tip
-  const tipRing = new THREE.Mesh(new THREE.TorusGeometry(0.088 * scale, 0.012, 6, 14), accentMat);
-  tipRing.rotation.x = Math.PI / 2;
-  tipRing.position.y = 0.27 * scale;
-  curl.add(tipRing);
+  // Natural fingernail visible at the curled fingertip
+  const nail = new THREE.Mesh(
+    new THREE.SphereGeometry(0.068 * scale, 10, 8),
+    nailMat,
+  );
+  nail.scale.set(1.05, 1.25, 0.35);
+  nail.position.set(0, 0.25 * scale, -0.08 * scale);
+  curl.add(nail);
 
   group.add(curl);
   return group;
 }
 
 /**
- * Builds the procedural 3D middle-finger hologram mounted above a spy radar ring.
+ * Builds a natural skin-toned 3D middle-finger hand mounted above a compass direction ring.
  * Default local forward direction is -Z (back of hand & radar arrow point toward -Z; palm faces +Z).
  */
 export function buildHandRig() {
   const rig = new THREE.Group();
   rig.name = 'targetRig';
 
-  const bodyMat = new THREE.MeshStandardMaterial({
-    color: 0x1a3f32,
-    emissive: 0x072017,
-    emissiveIntensity: 0.85,
-    metalness: 0.35,
-    roughness: 0.32,
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: 0xe6ac88,
+    roughness: 0.62,
+    metalness: 0.02,
   });
 
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0x00ff88,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.14,
+  const creaseMat = new THREE.MeshStandardMaterial({
+    color: 0xd0926e,
+    roughness: 0.72,
+    metalness: 0.0,
+  });
+
+  const nailMat = new THREE.MeshStandardMaterial({
+    color: 0xf7dcd0,
+    roughness: 0.32,
+    metalness: 0.04,
   });
 
   const accentMat = new THREE.MeshStandardMaterial({
     color: COLOR_LOCKED.clone(),
     emissive: COLOR_LOCKED.clone(),
-    emissiveIntensity: 1.1,
-    metalness: 0.2,
-    roughness: 0.25,
+    emissiveIntensity: 0.85,
+    metalness: 0.15,
+    roughness: 0.3,
   });
 
   const radarRingMat = new THREE.MeshBasicMaterial({
     color: COLOR_RADAR_BASE.clone(),
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.62,
   });
 
   const accentWireMat = new THREE.MeshBasicMaterial({
     color: COLOR_LOCKED.clone(),
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.85,
   });
 
   const handPivot = new THREE.Group();
   handPivot.name = 'handPivot';
   handPivot.position.set(0, 0.15, 0);
-  // Lean slightly forward toward -Z so direction reads clearly from overhead/angled views
-  handPivot.rotation.x = -0.3;
+  // Lean forward (~20 deg) toward -Z so directional aim reads cleanly from every angle
+  handPivot.rotation.x = -0.35;
 
-  // Palm + wrist cuff
+  // Sculpted organic palm & wrist
   const palm = new THREE.Group();
   palm.name = 'palm';
 
-  const palmCore = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.86, 0.34), bodyMat);
-  palmCore.position.set(-0.04, -0.02, 0);
-  palm.add(palmCore);
-  const palmCoreWire = new THREE.Mesh(palmCore.geometry, wireMat);
-  palmCoreWire.position.copy(palmCore.position);
-  palmCoreWire.scale.setScalar(1.015);
-  palm.add(palmCoreWire);
+  const palmMain = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 18), skinMat);
+  palmMain.scale.set(0.98, 0.94, 0.44);
+  palmMain.position.set(-0.04, -0.05, 0);
+  palm.add(palmMain);
 
-  // Rounded palm sides & heel so silhouette reads sculpted instead of boxy
-  const palmRounded = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 14), bodyMat);
-  palmRounded.scale.set(1.02, 0.92, 0.44);
-  palmRounded.position.set(-0.04, -0.06, 0.01);
-  palm.add(palmRounded);
+  // Soft knuckle ridge across top of palm
+  const knuckleRidge = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.68, 8, 14), skinMat);
+  knuckleRidge.rotation.z = Math.PI / 2;
+  knuckleRidge.scale.set(1, 1, 0.85);
+  knuckleRidge.position.set(-0.04, 0.33, -0.02);
+  palm.add(knuckleRidge);
 
-  const thenarPad = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), bodyMat);
-  thenarPad.scale.set(0.9, 1.15, 0.75);
-  thenarPad.position.set(0.32, -0.22, 0.12);
+  // Thenar (thumb-side) & hypothenar (pinky-side) palm mounds
+  const thenarPad = new THREE.Mesh(new THREE.SphereGeometry(0.30, 14, 14), skinMat);
+  thenarPad.scale.set(0.92, 1.16, 0.76);
+  thenarPad.position.set(0.32, -0.22, 0.11);
   palm.add(thenarPad);
 
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.31, 0.46, 16), bodyMat);
+  const hypoPad = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), skinMat);
+  hypoPad.scale.set(0.82, 1.2, 0.72);
+  hypoPad.position.set(-0.38, -0.18, 0.08);
+  palm.add(hypoPad);
+
+  // Subtle palm hollow crease
+  const palmHollow = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), creaseMat);
+  palmHollow.scale.set(1.1, 0.9, 0.25);
+  palmHollow.position.set(-0.05, -0.08, 0.18);
+  palm.add(palmHollow);
+
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.32, 0.48, 18), skinMat);
   wrist.position.set(-0.02, -0.64, -0.01);
   palm.add(wrist);
 
-  const wristBand = new THREE.Mesh(new THREE.TorusGeometry(0.355, 0.022, 8, 24), accentMat);
-  wristBand.rotation.x = Math.PI / 2;
-  wristBand.position.set(-0.02, -0.49, -0.01);
-  palm.add(wristBand);
-
   handPivot.add(palm);
 
-  // Extended middle finger rising straight along +Y
+  // Extended upright middle finger along +Y
   const middleFinger = new THREE.Group();
   middleFinger.name = 'middleFinger';
-  middleFinger.position.set(0.02, 0.42, -0.02);
+  middleFinger.position.set(0.02, 0.41, -0.02);
 
-  const midKnuckle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), bodyMat);
+  const midKnuckle = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 14), skinMat);
   middleFinger.add(midKnuckle);
 
-  const phalanx1 = addSegment(middleFinger, 0.126, 0.132, 0.34, bodyMat, wireMat);
+  const phalanx1 = addSkinSegment(middleFinger, 0.132, 0.34, skinMat);
   phalanx1.position.y = 0.24;
 
-  const joint1Ring = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.014, 8, 18), accentMat);
-  joint1Ring.rotation.x = Math.PI / 2;
-  joint1Ring.position.y = 0.47;
-  middleFinger.add(joint1Ring);
+  const pipBump = new THREE.Mesh(new THREE.SphereGeometry(0.134, 12, 12), creaseMat);
+  pipBump.scale.set(1.02, 0.75, 1.02);
+  pipBump.position.y = 0.47;
+  middleFinger.add(pipBump);
 
-  const phalanx2 = addSegment(middleFinger, 0.115, 0.122, 0.28, bodyMat, wireMat);
+  const phalanx2 = addSkinSegment(middleFinger, 0.122, 0.28, skinMat);
   phalanx2.position.y = 0.68;
 
-  const joint2Ring = new THREE.Mesh(new THREE.TorusGeometry(0.116, 0.013, 8, 18), accentMat);
-  joint2Ring.rotation.x = Math.PI / 2;
-  joint2Ring.position.y = 0.88;
-  middleFinger.add(joint2Ring);
+  const dipBump = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), creaseMat);
+  dipBump.scale.set(1.02, 0.72, 1.02);
+  dipBump.position.y = 0.88;
+  middleFinger.add(dipBump);
 
-  const phalanx3 = addSegment(middleFinger, 0.102, 0.11, 0.20, bodyMat, wireMat);
+  const phalanx3 = addSkinSegment(middleFinger, 0.11, 0.20, skinMat);
   phalanx3.position.y = 1.05;
 
-  // Nail highlight on back (-Z) of fingertip
-  const nail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.025), accentMat);
-  nail.position.set(0, 1.13, -0.102);
-  middleFinger.add(nail);
+  // Natural curved fingernail on back (-Z) of fingertip
+  const midNail = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), nailMat);
+  midNail.scale.set(0.95, 1.35, 0.32);
+  midNail.position.set(0, 1.13, -0.095);
+  middleFinger.add(midNail);
 
   handPivot.add(middleFinger);
 
   // Curled index, ring, pinky fingers
   handPivot.add(
-    buildCurledFinger('indexFinger', { x: 0.29, y: 0.40, scale: 1.0, bodyMat, wireMat, accentMat }),
+    buildCurledFinger('indexFinger', { x: 0.29, y: 0.39, scale: 1.0, skinMat, creaseMat, nailMat }),
   );
   handPivot.add(
-    buildCurledFinger('ringFinger', { x: -0.24, y: 0.38, scale: 0.96, bodyMat, wireMat, accentMat }),
+    buildCurledFinger('ringFinger', { x: -0.24, y: 0.37, scale: 0.96, skinMat, creaseMat, nailMat }),
   );
   handPivot.add(
-    buildCurledFinger('pinkyFinger', { x: -0.46, y: 0.32, scale: 0.82, bodyMat, wireMat, accentMat }),
+    buildCurledFinger('pinkyFinger', { x: -0.46, y: 0.31, scale: 0.82, skinMat, creaseMat, nailMat }),
   );
 
-  // Wrapped thumb across front (+Z) of curled index/middle base
+  // Wrapped natural thumb across front (+Z) of curled index/middle fingers
   const thumb = new THREE.Group();
   thumb.name = 'thumb';
-  thumb.position.set(0.49, -0.06, 0.12);
+  thumb.position.set(0.48, -0.06, 0.11);
 
   const thumbBase = new THREE.Group();
   thumbBase.rotation.set(0.45, -0.25, 0.42);
-  const thumbSeg1 = addSegment(thumbBase, 0.125, 0.135, 0.24, bodyMat, wireMat);
+  const thumbSeg1 = addSkinSegment(thumbBase, 0.132, 0.24, skinMat);
   thumbSeg1.position.y = 0.18;
   thumb.add(thumbBase);
 
   const thumbTip = new THREE.Group();
   thumbTip.position.set(-0.15, 0.30, 0.18);
   thumbTip.rotation.set(0.15, -0.1, 1.25);
-  const thumbSeg2 = addSegment(thumbTip, 0.108, 0.116, 0.20, bodyMat, wireMat);
+  const thumbSeg2 = addSkinSegment(thumbTip, 0.116, 0.20, skinMat);
   thumbSeg2.position.y = 0.14;
-  thumb.add(thumbTip);
 
+  const thumbNail = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), nailMat);
+  thumbNail.scale.set(1.0, 1.25, 0.32);
+  thumbNail.position.set(0, 0.22, -0.092);
+  thumbTip.add(thumbNail);
+
+  thumb.add(thumbTip);
   handPivot.add(thumb);
   rig.add(handPivot);
 
-  // Spy radar compass ring on XZ plane
+  // Minimal direction compass ring under the wrist pointing along -Z
   const radarRing = new THREE.Group();
   radarRing.name = 'radarRing';
   radarRing.position.set(0, -0.82, 0);
@@ -235,7 +252,6 @@ export function buildHandRig() {
   innerTorus.rotation.x = Math.PI / 2;
   radarRing.add(innerTorus);
 
-  // 12 radial azimuth ticks
   const tickGeo = new THREE.BoxGeometry(0.025, 0.015, 0.14);
   for (let i = 0; i < 12; i += 1) {
     const angle = (i / 12) * Math.PI * 2;
@@ -291,26 +307,36 @@ export function createRadarScene(
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
   fitCameraToRig(camera, 1);
 
-  // Crisp tactical rim + key lighting
-  scene.add(new THREE.AmbientLight(0x3a6b58, 1.35));
+  // Warm studio 3-point lighting for natural 3D skin shading
+  scene.add(new THREE.HemisphereLight(0xfff5ec, 0x2a3530, 1.15));
 
-  const keyLight = new THREE.DirectionalLight(0xb8ffe2, 1.75);
-  keyLight.position.set(2.4, 4.2, 3.5);
+  const keyLight = new THREE.DirectionalLight(0xfff4e8, 1.55);
+  keyLight.position.set(2.4, 4.2, 3.8);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xff6b5a, 1.15);
-  rimLight.position.set(-2.8, 1.8, -3.2);
+  const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.65);
+  fillLight.position.set(-3.0, 1.5, 2.2);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xffffff, 0.7);
+  rimLight.position.set(-1.5, 2.4, -3.5);
   scene.add(rimLight);
+
+  const rollGroup = new THREE.Group();
+  rollGroup.name = 'rollGroup';
 
   const rig = buildHandRig();
   rig.visible = false;
-  scene.add(rig);
+  rollGroup.add(rig);
+  scene.add(rollGroup);
 
   let rafId = null;
   let lastTime = 0;
   let elapsed = 0;
   let currentYaw = 0;
   let desiredYaw = 0;
+  let currentRoll = 0;
+  let desiredRoll = 0;
   let isVisible = false;
   let isOnTarget = false;
   let destroyed = false;
@@ -324,7 +350,6 @@ export function createRadarScene(
       mat.color.copy(targetColor);
       if (mat.emissive) mat.emissive.copy(targetColor);
     }
-    rimLight.color.copy(targetColor);
   };
 
   const setVisible = (visible) => {
@@ -334,13 +359,20 @@ export function createRadarScene(
     rig.visible = isVisible;
     if (isVisible) {
       currentYaw = desiredYaw;
+      currentRoll = desiredRoll;
       rig.rotation.y = currentYaw;
+      rollGroup.rotation.z = currentRoll;
     }
   };
 
   const setTargetDelta = (deltaRad) => {
     if (!Number.isFinite(deltaRad)) return;
     desiredYaw = -deltaRad;
+  };
+
+  const setDeviceRoll = (rollRad) => {
+    if (!Number.isFinite(rollRad)) return;
+    desiredRoll = rollRad;
   };
 
   const resize = (width, height) => {
@@ -359,9 +391,12 @@ export function createRadarScene(
     elapsed += dt;
 
     if (isVisible) {
-      currentYaw = lerpAngle(currentYaw, desiredYaw, Math.min(1, dt * 12));
+      const alpha = Math.min(1, dt * 12);
+      currentYaw = lerpAngle(currentYaw, desiredYaw, alpha);
+      currentRoll = lerpAngle(currentRoll, desiredRoll, alpha);
       rig.rotation.y = currentYaw;
-      rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.055;
+      rollGroup.rotation.z = currentRoll;
+      rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.05;
       renderer.render(scene, camera);
     } else {
       renderer.clear();
@@ -387,7 +422,7 @@ export function createRadarScene(
     stop();
     const disposedGeos = new Set();
     const disposedMats = new Set();
-    rig.traverse((obj) => {
+    rollGroup.traverse((obj) => {
       if (obj.geometry && !disposedGeos.has(obj.geometry)) {
         disposedGeos.add(obj.geometry);
         obj.geometry.dispose();
@@ -408,6 +443,7 @@ export function createRadarScene(
   return {
     setVisible,
     setTargetDelta,
+    setDeviceRoll,
     setOnTarget,
     resize,
     start,
