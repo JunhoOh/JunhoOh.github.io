@@ -6,6 +6,9 @@
   --green-faint: rgba(0, 255, 136, 0.09);
   --red: #ff3b30;
   --red-dim: rgba(255, 59, 48, 0.35);
+  --pink: #ff4d8d;
+  --pink-bright: #ff94be;
+  --pink-dim: rgba(255, 77, 141, 0.36);
   --text: #d7ffec;
   --muted: rgba(164, 232, 198, 0.65);
   --accent: var(--green);
@@ -48,6 +51,162 @@ body {
 
 #app[data-phase='LOCKED'][data-on-target='true'] {
   --accent: var(--green);
+}
+
+#app[data-gesture='heart'] {
+  --accent: var(--pink);
+}
+
+#app[data-gesture='heart'][data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--pink-bright);
+}
+
+/* Selection screen (Step 1: Gesture Picker) */
+.select-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 22px calc(max(28px, env(safe-area-inset-bottom)) + 12px);
+  gap: 32px;
+  background: radial-gradient(circle at 50% 42%, rgba(10, 31, 22, 0.94) 0%, rgba(4, 9, 7, 0.98) 76%);
+}
+
+#app:not([data-phase='SELECT']) .select-screen {
+  display: none;
+}
+
+#app[data-phase='SELECT'] .hud-top,
+#app[data-phase='SELECT'] .compass-strip,
+#app[data-phase='SELECT'] .stage,
+#app[data-phase='SELECT'] .hud-bottom {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.select-header {
+  text-align: center;
+}
+
+.select-eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.24em;
+  color: var(--green);
+  opacity: 0.85;
+}
+
+.select-title {
+  margin: 8px 0 10px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ebfff5;
+  text-shadow: 0 0 18px rgba(0, 255, 136, 0.35);
+}
+
+.select-subtitle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.gesture-grid {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 340px);
+  gap: 14px;
+}
+
+.gesture-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 20px 18px;
+  border-radius: 8px;
+  border: 1.5px solid var(--green-dim);
+  background: rgba(8, 24, 17, 0.85);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 100ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.gesture-card:active {
+  transform: scale(0.98);
+}
+
+.gesture-card-heart {
+  border-color: var(--pink-dim);
+  background: linear-gradient(135deg, rgba(64, 14, 34, 0.78), rgba(16, 10, 18, 0.9));
+  box-shadow: 0 0 22px rgba(255, 77, 141, 0.16);
+}
+
+.gesture-card-middle {
+  border-color: rgba(0, 255, 136, 0.45);
+  background: linear-gradient(135deg, rgba(8, 34, 22, 0.84), rgba(6, 14, 11, 0.92));
+  box-shadow: 0 0 22px rgba(0, 255, 136, 0.14);
+}
+
+.gesture-icon {
+  font-size: 2.3rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.gesture-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.gesture-name {
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.gesture-desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.gesture-card-heart .gesture-desc {
+  color: rgba(255, 194, 217, 0.82);
+}
+
+.gesture-arrow {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.gesture-card-heart .gesture-arrow {
+  color: var(--pink);
+}
+
+.back-btn {
+  padding: 4px 8px;
+  border: 1px solid var(--green-dim);
+  border-radius: 3px;
+  background: rgba(6, 20, 14, 0.76);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#app[data-gesture='heart'] .back-btn {
+  border-color: var(--pink-dim);
+  color: #ffdbe8;
 }
 
 .camera-bg {
@@ -501,6 +660,19 @@ body {
 
 .action-btn:active {
   transform: scale(0.97);
+}
+
+#app[data-gesture='heart'] .reticle-cross {
+  stroke: #ffb3cf;
+}
+
+#app[data-gesture='heart'] .action-btn {
+  border-color: var(--pink);
+  background: linear-gradient(180deg, rgba(255, 77, 141, 0.28) 0%, rgba(145, 22, 68, 0.42) 100%);
+  text-shadow: 0 0 12px rgba(255, 77, 141, 0.6);
+  box-shadow:
+    0 0 22px rgba(255, 77, 141, 0.28),
+    inset 0 0 16px rgba(255, 77, 141, 0.16);
 }
 
 #app[data-phase='LOCKED'] .action-btn {

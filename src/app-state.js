@@ -2,6 +2,8 @@ import { radToAzimuthDeg, shortestAngleDelta } from './orientation.js';
 
 export const ON_TARGET_THRESHOLD_DEG = 10;
 
+const VALID_GESTURES = new Set(['middle', 'heart']);
+
 function pad3(value) {
   return String(Math.abs(Math.round(value))).padStart(3, '0');
 }
@@ -18,9 +20,22 @@ function formatSignedDelta(deltaRad) {
 }
 
 export function createAppState() {
-  let phase = 'AIMING';
+  let phase = 'SELECT';
+  let gesture = 'middle';
   let lockedHeadingRad = null;
-  let mosaicEnabled = false;
+  let rawMosaicEnabled = false;
+
+  const selectGesture = (nextGesture) => {
+    if (!VALID_GESTURES.has(nextGesture)) return;
+    gesture = nextGesture;
+    lockedHeadingRad = null;
+    phase = 'AIMING';
+  };
+
+  const backToSelect = () => {
+    phase = 'SELECT';
+    lockedHeadingRad = null;
+  };
 
   const lock = (headingRad) => {
     if (!Number.isFinite(headingRad)) return;
@@ -34,19 +49,23 @@ export function createAppState() {
   };
 
   const toggleMosaic = () => {
-    mosaicEnabled = !mosaicEnabled;
-    return mosaicEnabled;
+    rawMosaicEnabled = !rawMosaicEnabled;
+    return rawMosaicEnabled;
   };
 
   const getState = () => ({
     phase,
+    gesture,
     lockedHeadingRad,
-    mosaicEnabled,
+    mosaicEnabled: gesture === 'middle' && rawMosaicEnabled,
   });
 
   const computeView = (sensorSnap) => {
     const headingRad = Number.isFinite(sensorSnap?.headingRad) ? sensorSnap.headingRad : 0;
     const mode = sensorSnap?.mode ?? 'sim';
+    const isHeart = gesture === 'heart';
+    const showMosaicButton = !isHeart;
+    const mosaicEnabled = showMosaicButton && rawMosaicEnabled;
 
     const showPermissionButton = mode === 'needs-permission';
     const sensorBadgeText = showPermissionButton
@@ -63,12 +82,20 @@ export function createAppState() {
 
       return {
         phase,
+        gesture,
         buttonLabel: '재조준',
-        statusText: onTarget ? 'ON TARGET' : 'TARGET LOCKED',
+        statusText: isHeart
+          ? onTarget
+            ? 'HEART ON TARGET'
+            : 'HEART LOCKED'
+          : onTarget
+            ? 'ON TARGET'
+            : 'TARGET LOCKED',
         primaryReadout: formatSignedDelta(deltaRad),
         secondaryReadout: `LOCK ${formatAzimuth(lockedHeadingRad)}`,
         sensorBadgeText,
         showPermissionButton,
+        showMosaicButton,
         mosaicEnabled,
         mosaicButtonLabel,
         deltaRad,
@@ -77,13 +104,15 @@ export function createAppState() {
     }
 
     return {
-      phase: 'AIMING',
-      buttonLabel: '타깃 락온',
-      statusText: 'TGT SCAN',
+      phase,
+      gesture,
+      buttonLabel: isHeart ? '하트 락온' : '타깃 락온',
+      statusText: isHeart ? 'HEART SCAN' : 'TGT SCAN',
       primaryReadout: formatAzimuth(headingRad),
-      secondaryReadout: 'ALIGN CROSSHAIR',
+      secondaryReadout: isHeart ? 'ALIGN HEART TARGET' : 'ALIGN CROSSHAIR',
       sensorBadgeText,
       showPermissionButton,
+      showMosaicButton,
       mosaicEnabled,
       mosaicButtonLabel,
       deltaRad: 0,
@@ -93,6 +122,8 @@ export function createAppState() {
 
   return {
     getState,
+    selectGesture,
+    backToSelect,
     lock,
     reset,
     toggleMosaic,

@@ -6,6 +6,8 @@ import { createOrientationController } from './sensor.js';
 import { createRadarScene } from './scene.js';
 
 const appEl = document.getElementById('app');
+const selectScreenEl = document.getElementById('select-screen');
+const backBtnEl = document.getElementById('back-btn');
 const cameraBgEl = document.getElementById('camera-bg');
 const statusTextEl = document.getElementById('status-text');
 const primaryReadoutEl = document.getElementById('primary-readout');
@@ -60,6 +62,7 @@ function renderHud(sensorSnap) {
   const vm = appState.computeView(sensorSnap);
 
   appEl.dataset.phase = vm.phase;
+  appEl.dataset.gesture = vm.gesture;
   appEl.dataset.onTarget = String(vm.onTarget);
   appEl.dataset.mosaic = vm.mosaicEnabled ? 'on' : 'off';
 
@@ -68,6 +71,7 @@ function renderHud(sensorSnap) {
   secondaryReadoutEl.textContent = vm.secondaryReadout;
   actionBtnEl.textContent = vm.buttonLabel;
 
+  mosaicBtnEl.hidden = !vm.showMosaicButton;
   mosaicBtnEl.textContent = vm.mosaicButtonLabel;
   mosaicBtnEl.setAttribute('aria-pressed', String(vm.mosaicEnabled));
 
@@ -78,6 +82,7 @@ function renderHud(sensorSnap) {
 
   const isLocked = vm.phase === 'LOCKED';
   canvasEl.style.visibility = isLocked ? 'visible' : 'hidden';
+  radarScene.setGesture(vm.gesture);
   if (isLocked && sensorSnap.deviceQuaternion) {
     const lockedHeading = appState.getState().lockedHeadingRad ?? 0;
     const relQuat = computeTargetRelativeQuaternion(sensorSnap.deviceQuaternion, lockedHeading);
@@ -118,6 +123,19 @@ function syncCanvasSize() {
   const rect = stageEl.getBoundingClientRect();
   radarScene.resize(rect.width, rect.height);
 }
+
+selectScreenEl.addEventListener('click', (e) => {
+  const card = e.target.closest?.('[data-gesture]');
+  if (!card) return;
+  appState.selectGesture(card.dataset.gesture);
+  renderHud(sensor.getSnapshot());
+  syncCanvasSize();
+});
+
+backBtnEl.addEventListener('click', () => {
+  appState.backToSelect();
+  renderHud(sensor.getSnapshot());
+});
 
 cameraBtnEl.addEventListener('click', () => {
   camera.toggle();

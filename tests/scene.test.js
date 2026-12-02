@@ -5,9 +5,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
   buildHandRig,
+  buildHeartBadge,
   fitCameraToRig,
   createRadarScene,
   poseMiddleFingerHand,
+  poseFingerHeartHand,
   projectMiddleFingerScreenRect,
 } from '../src/scene.js';
 
@@ -308,6 +310,91 @@ describe('buildHandRig', () => {
     ctrl.setMosaicEnabled(false);
     frames.shift()(48);
     expect(mosaicCanvas.style.display).toBe('none');
+
+    ctrl.destroy();
+  });
+
+  it('poses hand-right.glb into a Korean finger heart with pinched thumb/index and curled other fingers', async () => {
+    const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
+
+    const posed = poseFingerHeartHand(gltf.scene);
+    posed.updateMatrixWorld(true);
+
+    const wp = (name) => {
+      const obj = posed.getObjectByName(name);
+      expect(obj).toBeTruthy();
+      return obj.getWorldPosition(new THREE.Vector3());
+    };
+
+    const idxTip = wp('index-finger-tip');
+    const thumbTip = wp('thumb-tip');
+    const midTip = wp('middle-finger-tip');
+    const ringTip = wp('ring-finger-tip');
+    const pinkyTip = wp('pinky-finger-tip');
+
+    // Thumb and index pinch close together above the 3 curled fingers
+    expect(idxTip.distanceTo(thumbTip)).toBeLessThan(0.35);
+    expect(idxTip.y).toBeGreaterThan(midTip.y + 0.5);
+    expect(thumbTip.y).toBeGreaterThan(midTip.y + 0.4);
+    expect(thumbTip.y).toBeGreaterThan(ringTip.y + 0.4);
+    expect(thumbTip.y).toBeGreaterThan(pinkyTip.y + 0.4);
+
+    // Sculpted 3D heart badge mesh is constructed cleanly
+    const badge = buildHeartBadge();
+    expect(badge.name).toBe('heartBadge');
+    expect(badge.isMesh).toBe(true);
+  });
+
+  it('toggles heartBadge visibility and suppresses mosaic when switching gesture to heart', () => {
+    const frames = [];
+    let renderedScene = null;
+    const drawImage = vi.fn();
+    const mosaicCanvas = {
+      width: 0,
+      height: 0,
+      style: { display: 'none', left: '', top: '', width: '', height: '' },
+      getContext: () => ({ drawImage, clearRect: vi.fn(), imageSmoothingEnabled: false }),
+    };
+    const stubRenderer = {
+      shadowMap: { enabled: true },
+      setClearColor: vi.fn(),
+      setPixelRatio: vi.fn(),
+      setSize: vi.fn(),
+      render: vi.fn((scene) => {
+        renderedScene = scene;
+      }),
+      clear: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const ctrl = createRadarScene({ width: 780, height: 1280 }, {
+      mosaicCanvas,
+      renderer: stubRenderer,
+      requestFrame: (cb) => {
+        frames.push(cb);
+        return frames.length;
+      },
+      cancelFrame: vi.fn(),
+    });
+
+    ctrl.resize(390, 640);
+    ctrl.start();
+    ctrl.setGesture('heart');
+    ctrl.setMosaicEnabled(true);
+    ctrl.setVisible(true);
+    frames.shift()(16);
+
+    const heartBadge = renderedScene.getObjectByName('heartBadge');
+    expect(heartBadge).toBeTruthy();
+    expect(heartBadge.visible).toBe(true);
+    expect(mosaicCanvas.style.display).toBe('none');
+    expect(drawImage).not.toHaveBeenCalled();
+
+    ctrl.setGesture('middle');
+    frames.shift()(32);
+    expect(heartBadge.visible).toBe(false);
+    expect(mosaicCanvas.style.display).toBe('block');
 
     ctrl.destroy();
   });

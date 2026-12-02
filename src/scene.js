@@ -4,6 +4,8 @@ import handGlbUrl from './assets/hand-right.glb?url';
 
 const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
+const COLOR_HEART_LOCKED = new THREE.Color(0xff4d8d);
+const COLOR_HEART_ON_TARGET = new THREE.Color(0xff94be);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
 const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.25, 0);
@@ -69,48 +71,56 @@ function disposeSubtree(root) {
   });
 }
 
-/**
- * Poses the flat WebXR 25-bone right-hand GLB skeleton upright (+Y):
- * middle finger points straight up (+Y), back of hand faces target (-Z), palm faces viewer (+Z),
- * index finger curls tightly underneath while the thumb presses over the front/top of it.
- */
-export function poseMiddleFingerHand(handScene) {
-  const get = (name) => handScene.getObjectByName(name);
+function captureBoneRestState(handScene) {
+  const rest = new Map();
+  handScene.traverse((obj) => {
+    if (obj.isBone) {
+      rest.set(obj.name, {
+        position: obj.position.clone(),
+        quaternion: obj.quaternion.clone(),
+        scale: obj.scale.clone(),
+      });
+    }
+  });
+  return rest;
+}
 
-  const indexChain = [
-    get('index-finger-metacarpal'),
-    get('index-finger-phalanx-proximal'),
-    get('index-finger-phalanx-intermediate'),
-    get('index-finger-phalanx-distal'),
-    get('index-finger-tip'),
+function restoreBoneRestState(handScene, rest) {
+  handScene.traverse((obj) => {
+    if (!obj.isBone) return;
+    const saved = rest.get(obj.name);
+    if (!saved) return;
+    obj.position.copy(saved.position);
+    obj.quaternion.copy(saved.quaternion);
+    obj.scale.copy(saved.scale);
+  });
+}
+
+function getHandChains(handScene) {
+  const get = (name) => handScene.getObjectByName(name);
+  const fJoints = [
+    'metacarpal',
+    'phalanx-proximal',
+    'phalanx-intermediate',
+    'phalanx-distal',
+    'tip',
   ];
-  const middleChain = [
-    get('middle-finger-metacarpal'),
-    get('middle-finger-phalanx-proximal'),
-    get('middle-finger-phalanx-intermediate'),
-    get('middle-finger-phalanx-distal'),
-    get('middle-finger-tip'),
-  ];
-  const ringChain = [
-    get('ring-finger-metacarpal'),
-    get('ring-finger-phalanx-proximal'),
-    get('ring-finger-phalanx-intermediate'),
-    get('ring-finger-phalanx-distal'),
-    get('ring-finger-tip'),
-  ];
-  const pinkyChain = [
-    get('pinky-finger-metacarpal'),
-    get('pinky-finger-phalanx-proximal'),
-    get('pinky-finger-phalanx-intermediate'),
-    get('pinky-finger-phalanx-distal'),
-    get('pinky-finger-tip'),
-  ];
-  const thumbChain = [
-    get('thumb-metacarpal'),
-    get('thumb-phalanx-proximal'),
-    get('thumb-phalanx-distal'),
-    get('thumb-tip'),
-  ];
+  return {
+    indexChain: fJoints.map((j) => get(`index-finger-${j}`)),
+    middleChain: fJoints.map((j) => get(`middle-finger-${j}`)),
+    ringChain: fJoints.map((j) => get(`ring-finger-${j}`)),
+    pinkyChain: fJoints.map((j) => get(`pinky-finger-${j}`)),
+    thumbChain: [
+      'thumb-metacarpal',
+      'thumb-phalanx-proximal',
+      'thumb-phalanx-distal',
+      'thumb-tip',
+    ].map(get),
+  };
+}
+
+function applyMiddleFingerPose(handScene) {
+  const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
 
   // Curl index finger tightly and deeply into the palm (underneath the thumb)
   rotateBoneChain(indexChain, 1, LOCAL_X, -1.72);
@@ -136,7 +146,38 @@ export function poseMiddleFingerHand(handScene) {
   // Keep middle finger straight up along +Y and trim VR rig length to natural human proportion
   rotateBoneChain(middleChain, 1, LOCAL_X, 0.08);
   scaleFingerLength(middleChain, 1, 0.76);
+}
 
+function applyFingerHeartPose(handScene) {
+  const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
+
+  // Curl middle, ring, and pinky tightly into the palm
+  rotateBoneChain(middleChain, 1, LOCAL_X, -1.68);
+  rotateBoneChain(middleChain, 2, LOCAL_X, -1.72);
+  rotateBoneChain(middleChain, 3, LOCAL_X, -1.00);
+
+  rotateBoneChain(ringChain, 1, LOCAL_X, -1.70);
+  rotateBoneChain(ringChain, 2, LOCAL_X, -1.70);
+  rotateBoneChain(ringChain, 3, LOCAL_X, -1.00);
+
+  rotateBoneChain(pinkyChain, 1, LOCAL_X, -1.72);
+  rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.65);
+  rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.95);
+
+  // Arch index upward-right and sweep thumb upward-left across it to form a Korean finger heart
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.42);
+  rotateBoneChain(indexChain, 1, LOCAL_X, -0.82);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -0.68);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -0.35);
+
+  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.68);
+  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.56);
+  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.50);
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.10);
+  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.05);
+}
+
+function prepareHandHolder(handScene) {
   const skinMat = new THREE.MeshStandardMaterial({
     color: 0xe6ad8a,
     roughness: 0.56,
@@ -163,6 +204,62 @@ export function poseMiddleFingerHand(handScene) {
   holder.name = 'posedHandModel';
   holder.add(handScene);
   return holder;
+}
+
+/**
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton upright (+Y):
+ * middle finger points straight up (+Y), back of hand faces target (-Z), palm faces viewer (+Z),
+ * index finger curls tightly underneath while the thumb presses over the front/top of it.
+ */
+export function poseMiddleFingerHand(handScene) {
+  applyMiddleFingerPose(handScene);
+  return prepareHandHolder(handScene);
+}
+
+/**
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton into a Korean finger heart:
+ * thumb and index cross/pinch at the top while middle, ring, and pinky curl into the palm.
+ */
+export function poseFingerHeartHand(handScene) {
+  applyFingerHeartPose(handScene);
+  return prepareHandHolder(handScene);
+}
+
+/**
+ * Builds a glossy sculpted 3D heart that floats gently above the pinched thumb/index tips.
+ */
+export function buildHeartBadge() {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.22);
+  shape.bezierCurveTo(0.02, -0.18, 0.26, -0.02, 0.26, 0.14);
+  shape.bezierCurveTo(0.26, 0.27, 0.14, 0.34, 0.04, 0.26);
+  shape.bezierCurveTo(0.01, 0.24, 0, 0.21, 0, 0.19);
+  shape.bezierCurveTo(0, 0.21, -0.01, 0.24, -0.04, 0.26);
+  shape.bezierCurveTo(-0.14, 0.34, -0.26, 0.27, -0.26, 0.14);
+  shape.bezierCurveTo(-0.26, -0.02, -0.02, -0.18, 0, -0.22);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.045,
+    bevelSize: 0.035,
+    bevelSegments: 5,
+    curveSegments: 16,
+  });
+  geo.center();
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xff2d6b,
+    emissive: 0x6b0b2a,
+    emissiveIntensity: 0.45,
+    roughness: 0.22,
+    metalness: 0.12,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'heartBadge';
+  mesh.position.set(0.26, 1.32, 0.50);
+  return mesh;
 }
 
 /**
@@ -396,6 +493,11 @@ export function buildHandRig() {
   thumb.add(thumbTip);
   fallbackHand.add(thumb);
   handPivot.add(fallbackHand);
+
+  const heartBadge = buildHeartBadge();
+  heartBadge.visible = false;
+  handPivot.add(heartBadge);
+
   rig.add(handPivot);
 
   // Minimal direction compass ring under the upright hand pointing along -Z
@@ -440,6 +542,8 @@ export function buildHandRig() {
 
   rig.userData.accentMaterials = [accentMat, accentWireMat];
   rig.userData.handPivot = handPivot;
+  rig.userData.fallbackHand = fallbackHand;
+  rig.userData.heartBadge = heartBadge;
   return rig;
 }
 
@@ -586,7 +690,35 @@ export function createRadarScene(
   let isVisible = false;
   let isOnTarget = false;
   let mosaicEnabled = false;
+  let activeGesture = 'middle';
+  let loadedHandScene = null;
+  let restBoneState = null;
   let destroyed = false;
+
+  const applyActiveAccentColor = () => {
+    const targetColor =
+      activeGesture === 'heart'
+        ? isOnTarget
+          ? COLOR_HEART_ON_TARGET
+          : COLOR_HEART_LOCKED
+        : isOnTarget
+          ? COLOR_ON_TARGET
+          : COLOR_LOCKED;
+    for (const mat of rig.userData.accentMaterials) {
+      mat.color.copy(targetColor);
+      if (mat.emissive) mat.emissive.copy(targetColor);
+    }
+  };
+
+  const applyActiveHandPose = () => {
+    if (!loadedHandScene || !restBoneState) return;
+    restoreBoneRestState(loadedHandScene, restBoneState);
+    if (activeGesture === 'heart') {
+      applyFingerHeartPose(loadedHandScene);
+    } else {
+      applyMiddleFingerPose(loadedHandScene);
+    }
+  };
 
   if (!customRenderer) {
     new GLTFLoader().load(
@@ -596,12 +728,16 @@ export function createRadarScene(
           disposeSubtree(gltf.scene);
           return;
         }
-        const posedHand = poseMiddleFingerHand(gltf.scene);
+        restBoneState = captureBoneRestState(gltf.scene);
+        loadedHandScene = gltf.scene;
+        applyActiveHandPose();
+        const posedHand = prepareHandHolder(loadedHandScene);
+
         const handPivot = rig.userData.handPivot;
-        while (handPivot.children.length > 0) {
-          const old = handPivot.children[0];
-          handPivot.remove(old);
-          disposeSubtree(old);
+        if (rig.userData.fallbackHand) {
+          handPivot.remove(rig.userData.fallbackHand);
+          disposeSubtree(rig.userData.fallbackHand);
+          rig.userData.fallbackHand = null;
         }
         handPivot.add(posedHand);
       },
@@ -616,11 +752,7 @@ export function createRadarScene(
     const next = Boolean(onTarget);
     if (next === isOnTarget) return;
     isOnTarget = next;
-    const targetColor = next ? COLOR_ON_TARGET : COLOR_LOCKED;
-    for (const mat of rig.userData.accentMaterials) {
-      mat.color.copy(targetColor);
-      if (mat.emissive) mat.emissive.copy(targetColor);
-    }
+    applyActiveAccentColor();
   };
 
   const hideMosaic = () => {
@@ -629,8 +761,23 @@ export function createRadarScene(
     }
   };
 
+  const setGesture = (gesture) => {
+    const next = gesture === 'heart' ? 'heart' : 'middle';
+    if (next === activeGesture) return;
+    activeGesture = next;
+    if (rig.userData.heartBadge) {
+      rig.userData.heartBadge.visible = activeGesture === 'heart';
+    }
+    applyActiveHandPose();
+    applyActiveAccentColor();
+    if (activeGesture !== 'middle') {
+      hideMosaic();
+    }
+  };
+
   const updateMiddleFingerMosaic = () => {
     if (
+      activeGesture !== 'middle' ||
       !isVisible ||
       !mosaicEnabled ||
       !mosaicCanvas ||
@@ -741,6 +888,11 @@ export function createRadarScene(
       currentQuat.slerp(desiredQuat, alpha);
       rig.quaternion.copy(currentQuat);
       rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.04;
+      if (rig.userData.heartBadge && activeGesture === 'heart') {
+        const pulse = 1 + Math.sin(elapsed * 4.4) * 0.08;
+        rig.userData.heartBadge.scale.setScalar(pulse);
+        rig.userData.heartBadge.position.y = 1.32 + Math.sin(elapsed * 3.2) * 0.04;
+      }
       renderer.render(scene, camera);
       updateMiddleFingerMosaic();
     } else {
@@ -774,6 +926,7 @@ export function createRadarScene(
   return {
     setVisible,
     setTargetQuaternion,
+    setGesture,
     setMosaicEnabled,
     setOnTarget,
     resize,
