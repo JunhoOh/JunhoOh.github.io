@@ -432,6 +432,7 @@ export function createRadarScene(
       powerPreference: 'high-performance',
     });
   renderer.shadowMap.enabled = false;
+  renderer.setClearColor?.(0x000000, 0);
   renderer.setPixelRatio(Math.min(globalThis.window?.devicePixelRatio || 1, 2));
 
   const scene = new THREE.Scene();

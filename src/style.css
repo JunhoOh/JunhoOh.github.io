@@ -50,20 +50,43 @@ body {
   --accent: var(--green);
 }
 
+.camera-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+#app[data-camera='on'] .camera-bg {
+  opacity: 1;
+}
+
 .hud-grid {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background-image:
     linear-gradient(to right, var(--green-faint) 1px, transparent 1px),
     linear-gradient(to bottom, var(--green-faint) 1px, transparent 1px);
   background-size: 36px 36px;
   mask-image: radial-gradient(circle at 50% 48%, #000 35%, transparent 92%);
+  transition: opacity 200ms ease;
+}
+
+#app[data-camera='on'] .hud-grid {
+  opacity: 0.28;
 }
 
 .hud-scanlines {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background: repeating-linear-gradient(
     to bottom,
@@ -73,6 +96,19 @@ body {
     rgba(0, 0, 0, 0.22) 4px
   );
   opacity: 0.55;
+  transition: opacity 200ms ease;
+}
+
+#app[data-camera='on'] .hud-scanlines {
+  opacity: 0.2;
+}
+
+#app[data-camera='on'] .hud-top {
+  background: linear-gradient(to bottom, rgba(4, 9, 7, 0.72), transparent);
+}
+
+#app[data-camera='on'] .hud-bottom {
+  background: linear-gradient(to top, rgba(4, 9, 7, 0.72), transparent);
 }
 
 .corner {
@@ -262,6 +298,7 @@ body {
 .reticle-wrap {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -269,54 +306,84 @@ body {
   transition: opacity 220ms ease, transform 220ms ease;
 }
 
+.hairline {
+  position: absolute;
+  background: var(--accent);
+  opacity: 0.6;
+  box-shadow:
+    0 0 2px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(0, 255, 136, 0.75);
+}
+
+.hairline-h {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+}
+
+.hairline-v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+}
+
 .reticle {
-  width: min(72vw, 300px);
-  height: min(72vw, 300px);
-  filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.3));
+  position: relative;
+  z-index: 1;
+  width: min(74vw, 310px);
+  height: min(74vw, 310px);
+  filter:
+    drop-shadow(0 0 2px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 0 8px rgba(0, 255, 136, 0.75));
 }
 
 .reticle-outer-dash {
   stroke: var(--accent);
-  stroke-width: 1.4;
-  stroke-dasharray: 8 10;
-  opacity: 0.45;
+  stroke-width: 2;
+  stroke-dasharray: 9 9;
+  opacity: 0.75;
   transform-origin: 130px 130px;
   animation: slowSpin 26s linear infinite;
 }
 
 .reticle-main-ring {
   stroke: var(--accent);
-  stroke-width: 1.8;
-  opacity: 0.85;
+  stroke-width: 2.6;
+  opacity: 1;
 }
 
 .reticle-inner-ring {
   stroke: var(--accent);
-  stroke-width: 1.4;
-  opacity: 0.7;
+  stroke-width: 2;
+  opacity: 0.95;
 }
 
 .reticle-cross {
-  stroke: var(--accent);
-  stroke-width: 1.6;
-  opacity: 0.82;
+  stroke: #8cffc7;
+  stroke-width: 2.4;
+  opacity: 1;
 }
 
 .reticle-tick {
   stroke: var(--accent);
-  stroke-width: 1.4;
-  opacity: 0.6;
+  stroke-width: 2;
+  opacity: 0.9;
 }
 
 .reticle-dot {
-  fill: var(--accent);
+  fill: #ffffff;
 }
 
 #app[data-phase='LOCKED'] .reticle-wrap {
-  opacity: 0.22;
-  transform: scale(1.14);
+  opacity: 0.28;
+  transform: scale(1.12);
 }
 
+#app[data-phase='LOCKED'] .hairline,
 #app[data-phase='LOCKED'] .reticle-cross,
 #app[data-phase='LOCKED'] .reticle-inner-ring,
 #app[data-phase='LOCKED'] .reticle-dot {
@@ -326,6 +393,7 @@ body {
 #radar-canvas {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   display: block;
@@ -335,15 +403,46 @@ body {
 .hud-bottom {
   position: relative;
   z-index: 6;
-  padding: 12px 24px calc(max(22px, env(safe-area-inset-bottom)) + 8px);
+  padding: 12px 20px calc(max(22px, env(safe-area-inset-bottom)) + 8px);
   display: flex;
   justify-content: center;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.camera-btn {
+  min-width: 106px;
+  min-height: 58px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--green-dim);
+  border-radius: 4px;
+  background: rgba(6, 20, 14, 0.78);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 90ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.camera-btn:active {
+  transform: scale(0.97);
+}
+
+#app[data-camera='on'] .camera-btn {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.22);
+  color: var(--green);
+  box-shadow: 0 0 14px rgba(0, 255, 136, 0.28);
 }
 
 .action-btn {
-  width: min(100%, 300px);
+  flex: 1;
+  max-width: 240px;
   min-height: 58px;
-  padding: 14px 24px;
+  padding: 14px 20px;
   border: 2px solid var(--green);
   border-radius: 4px;
   background: linear-gradient(180deg, rgba(0, 255, 136, 0.22) 0%, rgba(0, 128, 72, 0.34) 100%);

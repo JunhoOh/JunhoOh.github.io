@@ -1,9 +1,11 @@
 import './style.css';
 import { createAppState } from './app-state.js';
+import { createCameraController } from './camera.js';
 import { createOrientationController } from './sensor.js';
 import { createRadarScene } from './scene.js';
 
 const appEl = document.getElementById('app');
+const cameraBgEl = document.getElementById('camera-bg');
 const statusTextEl = document.getElementById('status-text');
 const primaryReadoutEl = document.getElementById('primary-readout');
 const secondaryReadoutEl = document.getElementById('secondary-readout');
@@ -11,6 +13,7 @@ const sensorPillEl = document.getElementById('sensor-pill');
 const compassTapeEl = document.getElementById('compass-tape');
 const stageEl = document.getElementById('stage');
 const canvasEl = document.getElementById('radar-canvas');
+const cameraBtnEl = document.getElementById('camera-btn');
 const actionBtnEl = document.getElementById('action-btn');
 
 // Build a seamless 3-cycle compass tape (every 15 deg = 32px, 24 ticks per 360 deg = 768px per cycle)
@@ -66,11 +69,34 @@ function renderHud(sensorSnap) {
   updateCompassTape(sensorSnap.headingRad);
 
   const isLocked = vm.phase === 'LOCKED';
+  canvasEl.style.visibility = isLocked ? 'visible' : 'hidden';
   radarScene.setTargetDelta(vm.deltaRad);
   radarScene.setDeviceRoll(sensorSnap.rollRad ?? 0);
   radarScene.setOnTarget(vm.onTarget);
   radarScene.setVisible(isLocked);
 }
+
+function renderCameraState(camSnap) {
+  appEl.dataset.camera = camSnap.active ? 'on' : 'off';
+  cameraBtnEl.setAttribute('aria-pressed', String(camSnap.active));
+  if (camSnap.status === 'on') {
+    cameraBtnEl.textContent = '카메라 OFF';
+  } else if (camSnap.status === 'starting') {
+    cameraBtnEl.textContent = '연결 중...';
+  } else if (camSnap.status === 'denied') {
+    cameraBtnEl.textContent = '권한 거부';
+  } else if (camSnap.status === 'unsupported') {
+    cameraBtnEl.textContent = '카메라 불가';
+  } else {
+    cameraBtnEl.textContent = '카메라 ON';
+  }
+}
+
+const camera = createCameraController({
+  mediaDevices: navigator.mediaDevices,
+  videoEl: cameraBgEl,
+  onChange: renderCameraState,
+});
 
 const sensor = createOrientationController({
   onChange: renderHud,
@@ -80,6 +106,10 @@ function syncCanvasSize() {
   const rect = stageEl.getBoundingClientRect();
   radarScene.resize(rect.width, rect.height);
 }
+
+cameraBtnEl.addEventListener('click', () => {
+  camera.toggle();
+});
 
 sensorPillEl.addEventListener('click', async () => {
   if (sensor.getSnapshot().mode !== 'needs-permission') return;
@@ -136,6 +166,7 @@ window.addEventListener('resize', syncCanvasSize);
 window.addEventListener('orientationchange', syncCanvasSize);
 window.screen?.orientation?.addEventListener?.('change', syncCanvasSize);
 window.addEventListener('beforeunload', () => {
+  camera.destroy();
   sensor.destroy();
   radarScene.destroy();
 });
