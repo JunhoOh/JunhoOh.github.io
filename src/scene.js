@@ -37,6 +37,18 @@ function rotateBoneChain(bones, jointIndex, localAxis, angleRad) {
   }
 }
 
+function scaleFingerLength(bones, startIndex, lengthScale) {
+  const anchor = bones[startIndex]?.position.clone();
+  if (!anchor) return;
+  for (let i = startIndex; i < bones.length; i += 1) {
+    const bone = bones[i];
+    if (!bone) continue;
+    bone.position.sub(anchor).multiplyScalar(lengthScale).add(anchor);
+    // Scale only along distal bone axis (local Z) so finger thickness stays natural.
+    bone.scale.z *= lengthScale;
+  }
+}
+
 function disposeSubtree(root) {
   const disposedGeos = new Set();
   const disposedMats = new Set();
@@ -121,8 +133,9 @@ export function poseMiddleFingerHand(handScene) {
   rotateBoneChain(thumbChain, 1, LOCAL_X, -0.70);
   rotateBoneChain(thumbChain, 2, LOCAL_X, -0.75);
 
-  // Keep middle finger straight up along +Y
+  // Keep middle finger straight up along +Y and trim VR rig length to natural human proportion
   rotateBoneChain(middleChain, 1, LOCAL_X, 0.08);
+  scaleFingerLength(middleChain, 1, 0.76);
 
   const skinMat = new THREE.MeshStandardMaterial({
     color: 0xe6ad8a,

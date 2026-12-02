@@ -203,8 +203,10 @@ describe('buildHandRig', () => {
     const thumbDistal = wp('thumb-phalanx-distal');
     const thumbTip = wp('thumb-tip');
 
-    // Middle finger stands straight UP (+Y) toward top of phone, not lying down
+    // Middle finger stands straight UP (+Y) at natural human proportion (not over-elongated)
     expect(midTip.y).toBeGreaterThan(wrist.y + 1.5);
+    expect(midTip.y - midProx.y).toBeGreaterThan(0.65);
+    expect(midTip.y - midProx.y).toBeLessThan(0.85);
     expect(midTip.y).toBeGreaterThan(idxMid.y + 0.7);
     expect(midTip.y).toBeGreaterThan(ringTip.y + 1.0);
     expect(midTip.y).toBeGreaterThan(pinkyTip.y + 1.0);
