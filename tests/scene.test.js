@@ -11,6 +11,7 @@ import {
   poseMiddleFingerHand,
   poseFingerHeartHand,
   poseThumbsUpHand,
+  poseFingerGunHand,
   projectMiddleFingerScreenRect,
 } from '../src/scene.js';
 
@@ -427,6 +428,16 @@ describe('buildHandRig', () => {
     ctrl.setOnTarget(true);
     expect(targetRig.userData.accentMaterials[0].color.getHex()).toBe(0xffe066);
 
+    ctrl.setOnTarget(false);
+    ctrl.setGesture('gun');
+    frames.shift()(40);
+    expect(heartBadge.visible).toBe(false);
+    expect(handPivot.rotation.x).toBeCloseTo(0, 4);
+    expect(mosaicCanvas.style.display).toBe('none');
+    expect(targetRig.userData.accentMaterials[0].color.getHex()).toBe(0x00d4ff);
+    ctrl.setOnTarget(true);
+    expect(targetRig.userData.accentMaterials[0].color.getHex()).toBe(0x7cebff);
+
     ctrl.setGesture('middle');
     frames.shift()(48);
     expect(heartBadge.visible).toBe(false);
@@ -436,7 +447,7 @@ describe('buildHandRig', () => {
     ctrl.destroy();
   });
 
-  it('poses hand-right.glb into an upright thumbs-up (good) fist with vertical thumb and stacked curled fingers', async () => {
+  it('poses hand-right.glb into an upright forward-facing thumbs-up (good) fist', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
@@ -453,6 +464,7 @@ describe('buildHandRig', () => {
     const wrist = wp('wrist');
     const thumbProx = wp('thumb-phalanx-proximal');
     const thumbTip = wp('thumb-tip');
+    const idxProx = wp('index-finger-phalanx-proximal');
     const idxMid = wp('index-finger-phalanx-intermediate');
     const midMid = wp('middle-finger-phalanx-intermediate');
     const ringMid = wp('ring-finger-phalanx-intermediate');
@@ -463,12 +475,50 @@ describe('buildHandRig', () => {
     expect(Math.abs(thumbTip.x - thumbProx.x)).toBeLessThan(0.08);
     expect(Math.abs(thumbTip.z - thumbProx.z)).toBeLessThan(0.08);
 
-    // All 4 curled fingers stack vertically from index (top) down to pinky (bottom) and face forward (-Z) ahead of wrist (+Z)
+    // Fist aims dead-straight forward toward target (-Z) ahead of viewer-side wrist (+Z)
+    expect(idxProx.z).toBeLessThan(wrist.z - 0.8);
+    expect(Math.abs(idxProx.x - wrist.x)).toBeLessThan(0.15);
+
+    // All 4 curled fingers stack vertically from index (top) down to pinky (bottom)
     expect(idxMid.y).toBeGreaterThan(midMid.y + 0.1);
     expect(midMid.y).toBeGreaterThan(ringMid.y + 0.1);
     expect(ringMid.y).toBeGreaterThan(pinkyMid.y + 0.1);
-    expect(idxMid.x).toBeLessThan(thumbTip.x - 0.3);
-    expect(wrist.x).toBeGreaterThan(thumbTip.x + 0.3);
-    expect(idxMid.z).toBeLessThan(wrist.z - 0.3);
+  });
+
+  it('poses hand-right.glb into a finger-gun (gun) with index aiming straight at target (-Z) and thumb up (+Y)', async () => {
+    const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
+
+    const posed = poseFingerGunHand(gltf.scene);
+    posed.updateMatrixWorld(true);
+
+    const wp = (name) => {
+      const obj = posed.getObjectByName(name);
+      expect(obj).toBeTruthy();
+      return obj.getWorldPosition(new THREE.Vector3());
+    };
+
+    const thumbProx = wp('thumb-phalanx-proximal');
+    const thumbTip = wp('thumb-tip');
+    const idxProx = wp('index-finger-phalanx-proximal');
+    const idxTip = wp('index-finger-tip');
+    const midMid = wp('middle-finger-phalanx-intermediate');
+    const ringMid = wp('ring-finger-phalanx-intermediate');
+    const pinkyMid = wp('pinky-finger-phalanx-intermediate');
+
+    // Index finger barrel extends straight forward along -Z toward the locked target
+    expect(idxTip.z).toBeLessThan(idxProx.z - 0.7);
+    expect(Math.abs(idxTip.x - idxProx.x)).toBeLessThan(0.1);
+    expect(Math.abs(idxTip.y - idxProx.y)).toBeLessThan(0.1);
+
+    // Thumb stands straight up (+Y) like a cocked hammer
+    expect(thumbTip.y).toBeGreaterThan(idxTip.y + 0.7);
+    expect(Math.abs(thumbTip.x - thumbProx.x)).toBeLessThan(0.08);
+
+    // Middle, ring, and pinky curl neatly below the barrel
+    expect(midMid.y).toBeLessThan(idxProx.y - 0.1);
+    expect(midMid.y).toBeGreaterThan(ringMid.y + 0.1);
+    expect(ringMid.y).toBeGreaterThan(pinkyMid.y + 0.1);
   });
 });

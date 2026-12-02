@@ -12,6 +12,9 @@
   --gold: #ffb800;
   --gold-bright: #ffe066;
   --gold-dim: rgba(255, 184, 0, 0.42);
+  --cyan: #00d4ff;
+  --cyan-bright: #7cebff;
+  --cyan-dim: rgba(0, 212, 255, 0.42);
   --text: #d7ffec;
   --muted: rgba(164, 232, 198, 0.65);
   --accent: var(--green);
@@ -72,13 +75,21 @@ body {
   --accent: var(--gold-bright);
 }
 
+#app[data-gesture='gun'] {
+  --accent: var(--cyan);
+}
+
+#app[data-gesture='gun'][data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--cyan-bright);
+}
+
 /* Selection screen (Step 1: Right-edge Revolver Wheel Picker) */
 .select-screen {
   --wheel-accent: var(--pink);
   --wheel-accent-dim: var(--pink-dim);
   --wheel-accent-glow: rgba(255, 77, 141, 0.28);
   --wheel-size: clamp(276px, 76vw, 344px);
-  --chamber-orbit: calc(var(--wheel-size) * 0.345);
+  --chamber-orbit: calc(var(--wheel-size) * 0.36);
   position: absolute;
   inset: 0;
   z-index: 10;
@@ -103,6 +114,12 @@ body {
   --wheel-accent: var(--gold);
   --wheel-accent-dim: var(--gold-dim);
   --wheel-accent-glow: rgba(255, 184, 0, 0.3);
+}
+
+.select-screen[data-preview-gesture='gun'] {
+  --wheel-accent: var(--cyan);
+  --wheel-accent-dim: var(--cyan-dim);
+  --wheel-accent-glow: rgba(0, 212, 255, 0.3);
 }
 
 .select-screen[data-preview-gesture='middle'] {
@@ -356,8 +373,8 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(62px, 18vw, 76px);
-  height: clamp(62px, 18vw, 76px);
+  width: clamp(54px, 15.5vw, 66px);
+  height: clamp(54px, 15.5vw, 66px);
   padding: 0;
   border-radius: 50%;
   border: 2px solid rgba(190, 224, 210, 0.24);
@@ -449,6 +466,11 @@ body {
 #app[data-gesture='good'] .back-btn {
   border-color: var(--gold-dim);
   color: #fff0bf;
+}
+
+#app[data-gesture='gun'] .back-btn {
+  border-color: var(--cyan-dim);
+  color: #ccf6ff;
 }
 
 .camera-bg {
@@ -912,6 +934,10 @@ body {
   stroke: #ffe699;
 }
 
+#app[data-gesture='gun'] .reticle-cross {
+  stroke: #99eeff;
+}
+
 #app[data-gesture='heart'] .action-btn {
   border-color: var(--pink);
   background: linear-gradient(180deg, rgba(255, 77, 141, 0.28) 0%, rgba(145, 22, 68, 0.42) 100%);
@@ -928,6 +954,15 @@ body {
   box-shadow:
     0 0 22px rgba(255, 184, 0, 0.26),
     inset 0 0 16px rgba(255, 184, 0, 0.16);
+}
+
+#app[data-gesture='gun'] .action-btn {
+  border-color: var(--cyan);
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.26) 0%, rgba(10, 95, 128, 0.44) 100%);
+  text-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
+  box-shadow:
+    0 0 22px rgba(0, 212, 255, 0.26),
+    inset 0 0 16px rgba(0, 212, 255, 0.16);
 }
 
 #app[data-phase='LOCKED'] .action-btn {

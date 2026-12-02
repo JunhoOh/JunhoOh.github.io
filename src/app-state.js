@@ -24,6 +24,13 @@ const GESTURE_COPY = {
     lockedStatus: 'GOOD LOCKED',
     onTargetStatus: 'GOOD ON TARGET',
   },
+  gun: {
+    buttonLabel: '빵야 락온',
+    scanStatus: 'GUN SCAN',
+    alignText: 'ALIGN GUN TARGET',
+    lockedStatus: 'GUN LOCKED',
+    onTargetStatus: 'GUN ON TARGET',
+  },
 };
 
 function pad3(value) {

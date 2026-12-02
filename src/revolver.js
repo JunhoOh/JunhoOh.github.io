@@ -1,4 +1,13 @@
-export const CHAMBER_GESTURES = ['heart', 'good', 'middle', 'heart', 'good', 'middle'];
+export const CHAMBER_GESTURES = [
+  'heart',
+  'good',
+  'gun',
+  'middle',
+  'heart',
+  'good',
+  'gun',
+  'middle',
+];
 export const CHAMBER_COUNT = CHAMBER_GESTURES.length;
 export const CHAMBER_STEP_RAD = (Math.PI * 2) / CHAMBER_COUNT;
 

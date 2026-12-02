@@ -8,6 +8,8 @@ const COLOR_HEART_LOCKED = new THREE.Color(0xff4d8d);
 const COLOR_HEART_ON_TARGET = new THREE.Color(0xff94be);
 const COLOR_GOOD_LOCKED = new THREE.Color(0xffb800);
 const COLOR_GOOD_ON_TARGET = new THREE.Color(0xffe066);
+const COLOR_GUN_LOCKED = new THREE.Color(0x00d4ff);
+const COLOR_GUN_ON_TARGET = new THREE.Color(0x7cebff);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
 const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.25, 0);
@@ -197,14 +199,22 @@ function applyFingerHeartPose(handScene) {
   rotateBoneChain(thumbChain, 1, LOCAL_X, -0.02);
 }
 
-function applyThumbsUpPose(handScene) {
+function applyThumbsUpPose(handScene, { extendIndex = false } = {}) {
   const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
 
-  // Curl all four fingers tightly into a closed fist
-  for (const chain of [indexChain, middleChain, ringChain, pinkyChain]) {
+  // Curl fingers into a closed grip (leaving index straight forward when in finger-gun mode)
+  const curledChains = extendIndex
+    ? [middleChain, ringChain, pinkyChain]
+    : [indexChain, middleChain, ringChain, pinkyChain];
+  for (const chain of curledChains) {
     rotateBoneChain(chain, 1, LOCAL_X, -1.78);
     rotateBoneChain(chain, 2, LOCAL_X, -1.78);
     rotateBoneChain(chain, 3, LOCAL_X, -1.10);
+  }
+
+  if (extendIndex) {
+    rotateBoneChain(indexChain, 1, LOCAL_X, 0.08);
+    scaleFingerLength(indexChain, 1, 0.94);
   }
 
   // Extend thumb straight outward along +X so holder Z-rotation stands it straight up (+Y)
@@ -221,9 +231,13 @@ function configureHolderForGesture(holder, gesture) {
     holder.rotation.set(0, -1.18, 0);
     holder.position.set(0.14, 0, 0);
   } else if (gesture === 'good') {
-    // Forward-facing first-person thumbs-up: rotated 45 deg right so fist aims toward target (-Z) while thumb stands straight up (+Y)
-    holder.rotation.set(0, -1.03, 1.40);
-    holder.position.set(0.16, 0.08, 0.02);
+    // Forward-facing first-person thumbs-up: fist aims straight toward target (-Z) while thumb stands straight up (+Y)
+    holder.rotation.set(0, -1.68, 1.48);
+    holder.position.set(0.08, 0.06, 0.24);
+  } else if (gesture === 'gun') {
+    // Forward-facing finger-gun: extended index barrel aims laser-straight along -Z with thumb cocked up (+Y)
+    holder.rotation.set(0, -1.57, 1.54);
+    holder.position.set(0.04, 0.02, 0.32);
   } else {
     holder.rotation.set(0, 0, 0);
     holder.position.set(0, 0, 0);
@@ -286,6 +300,15 @@ export function poseFingerHeartHand(handScene) {
 export function poseThumbsUpHand(handScene) {
   applyThumbsUpPose(handScene);
   return prepareHandHolder(handScene, 'good');
+}
+
+/**
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton into a forward-aiming finger gun:
+ * same fist & upright thumb as thumbs-up, with the index finger extended straight toward the target (-Z).
+ */
+export function poseFingerGunHand(handScene) {
+  applyThumbsUpPose(handScene, { extendIndex: true });
+  return prepareHandHolder(handScene, 'gun');
 }
 
 /**
@@ -765,6 +788,8 @@ export function createRadarScene(
       targetColor = isOnTarget ? COLOR_HEART_ON_TARGET : COLOR_HEART_LOCKED;
     } else if (activeGesture === 'good') {
       targetColor = isOnTarget ? COLOR_GOOD_ON_TARGET : COLOR_GOOD_LOCKED;
+    } else if (activeGesture === 'gun') {
+      targetColor = isOnTarget ? COLOR_GUN_ON_TARGET : COLOR_GUN_LOCKED;
     } else {
       targetColor = isOnTarget ? COLOR_ON_TARGET : COLOR_LOCKED;
     }
@@ -782,6 +807,8 @@ export function createRadarScene(
       applyFingerHeartPose(loadedHandScene);
     } else if (activeGesture === 'good') {
       applyThumbsUpPose(loadedHandScene);
+    } else if (activeGesture === 'gun') {
+      applyThumbsUpPose(loadedHandScene, { extendIndex: true });
     } else {
       applyMiddleFingerPose(loadedHandScene);
     }
@@ -832,7 +859,8 @@ export function createRadarScene(
   };
 
   const setGesture = (gesture) => {
-    const next = gesture === 'heart' || gesture === 'good' ? gesture : 'middle';
+    const next =
+      gesture === 'heart' || gesture === 'good' || gesture === 'gun' ? gesture : 'middle';
     if (next === activeGesture) return;
     activeGesture = next;
     if (rig.userData.heartBadge) {

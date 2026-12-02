@@ -100,6 +100,26 @@ describe('createAppState', () => {
     expect(offTargetVm.statusText).toBe('GOOD LOCKED');
   });
 
+  it('supports finger-gun (gun) mode with gun copy and disables mosaic button/effect', () => {
+    const app = createAppState();
+    app.selectGesture('middle');
+    app.toggleMosaic();
+
+    app.selectGesture('gun');
+    const aimVm = app.computeView(snap());
+    expect(aimVm.phase).toBe('AIMING');
+    expect(aimVm.gesture).toBe('gun');
+    expect(aimVm.buttonLabel).toBe('빵야 락온');
+    expect(aimVm.statusText).toBe('GUN SCAN');
+    expect(aimVm.secondaryReadout).toBe('ALIGN GUN TARGET');
+    expect(aimVm.showMosaicButton).toBe(false);
+    expect(aimVm.mosaicEnabled).toBe(false);
+
+    app.lock(0);
+    expect(app.computeView(snap({ headingRad: 0 })).statusText).toBe('GUN ON TARGET');
+    expect(app.computeView(snap({ headingRad: Math.PI / 2 })).statusText).toBe('GUN LOCKED');
+  });
+
   it('shows iOS sensor activation pill when needs-permission and SIM badge when in sim mode', () => {
     const app = createAppState();
     app.selectGesture('middle');

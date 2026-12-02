@@ -155,6 +155,12 @@ const GESTURE_PREVIEW_META = {
     desc: '최고인 대상 방향으로 엄지 고정',
     confirmLabel: '굿 조준 시작',
   },
+  gun: {
+    icon: '👉',
+    name: '빵야 손가락',
+    desc: '타깃 정면으로 검지 총 조준',
+    confirmLabel: '빵야 조준 시작',
+  },
   middle: {
     icon: '🖕',
     name: '가운데 손가락',
