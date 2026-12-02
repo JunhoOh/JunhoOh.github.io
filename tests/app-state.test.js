@@ -14,7 +14,7 @@ describe('createAppState', () => {
     const app = createAppState();
     const vm = app.computeView(snap({ headingRad: Math.PI / 2 }));
     expect(vm.phase).toBe('AIMING');
-    expect(vm.buttonLabel).toBe('ㅄ 확정');
+    expect(vm.buttonLabel).toBe('ㅄ 락온');
     expect(vm.primaryReadout).toBe('AZ 090°');
     expect(vm.onTarget).toBe(false);
     expect(vm.showPermissionButton).toBe(false);
@@ -49,7 +49,7 @@ describe('createAppState', () => {
 
     app.reset();
     expect(app.computeView(snap()).phase).toBe('AIMING');
-    expect(app.computeView(snap()).buttonLabel).toBe('ㅄ 확정');
+    expect(app.computeView(snap()).buttonLabel).toBe('ㅄ 락온');
   });
 
   it('ignores non-finite lock headings and stays consistent across rapid lock/reset cycles', () => {

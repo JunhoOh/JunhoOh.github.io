@@ -68,7 +68,7 @@ export function createAppState() {
 
     return {
       phase: 'AIMING',
-      buttonLabel: 'ㅄ 확정',
+      buttonLabel: 'ㅄ 락온',
       statusText: 'TGT SCAN',
       primaryReadout: formatAzimuth(headingRad),
       secondaryReadout: 'ALIGN CROSSHAIR',
