@@ -183,16 +183,16 @@ function applyFingerHeartPose(handScene) {
   rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.68);
   rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.98);
 
-  // Index shifts right & rises slightly so crossed index lobe matches thumb lobe length symmetrically
-  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.08);
-  rotateBoneChain(indexChain, 1, LOCAL_X, -0.72);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -0.34);
+  // Index curves roundly behind the thumb distal joint so exposed thumb and index tips form a 1:1 V
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.28);
+  rotateBoneChain(indexChain, 1, LOCAL_X, -0.86);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -0.64);
   rotateBoneChain(indexChain, 3, LOCAL_X, -0.18);
-  scaleFingerLength(indexChain, 1, 0.76);
+  scaleFingerLength(indexChain, 1, 0.64);
 
-  // Thumb stands straight up in the foreground (+Z in first-person view), highest peak right above/in front of index
-  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(0.24, 0.94, 0.25));
-  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.04);
+  // Thumb stands upright in the foreground (+Z in first-person view), forming the right arm of the V
+  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(0.28, 0.93, 0.22));
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.02);
 }
 
 function configureHolderForGesture(holder, gesture) {

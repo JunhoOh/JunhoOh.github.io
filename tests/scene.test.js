@@ -332,7 +332,10 @@ describe('buildHandRig', () => {
     };
 
     const wrist = wp('wrist');
+    const thumbDistal = wp('thumb-phalanx-distal');
     const thumbTip = wp('thumb-tip');
+    const idxMid = wp('index-finger-phalanx-intermediate');
+    const idxDistal = wp('index-finger-phalanx-distal');
     const idxTip = wp('index-finger-tip');
     const midMid = wp('middle-finger-phalanx-intermediate');
     const ringMid = wp('ring-finger-phalanx-intermediate');
@@ -341,11 +344,16 @@ describe('buildHandRig', () => {
     // Pure unmirrored right hand turned into first-person radial view
     expect(posed.scale.x).toBe(1);
 
-    // Thumb stands in foreground (+Z) while index fingertip crosses behind it with matched symmetric lobe length
-    expect(thumbTip.z).toBeGreaterThan(idxTip.z + 0.15);
-    expect(Math.abs(thumbTip.y - idxTip.y)).toBeLessThan(0.05);
+    // Index curves roundly behind thumb distal joint (snug skin contact) with ~1:1 exposed V lobes
+    expect(thumbDistal.z - idxDistal.z).toBeGreaterThan(0.08);
+    expect(thumbDistal.z - idxDistal.z).toBeLessThan(0.18);
+    expect(thumbTip.z).toBeGreaterThan(idxTip.z + 0.05);
+    expect(Math.abs(idxMid.y - thumbDistal.y)).toBeLessThan(0.06);
+    expect(idxTip.y).toBeGreaterThan(idxMid.y);
+    expect(thumbTip.y - idxTip.y).toBeGreaterThan(0.10);
+    expect(thumbTip.y - idxTip.y).toBeLessThan(0.22);
     expect(thumbTip.x - idxTip.x).toBeGreaterThan(0.22);
-    expect(thumbTip.x - idxTip.x).toBeLessThan(0.35);
+    expect(thumbTip.x - idxTip.x).toBeLessThan(0.32);
 
     // 3 curled fingers tuck neatly on the LEFT side of the wrist, below thumb/index tips
     expect(midMid.x).toBeLessThan(wrist.x - 0.3);
