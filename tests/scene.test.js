@@ -178,7 +178,7 @@ describe('buildHandRig', () => {
     ctrl.destroy();
   });
 
-  it('poses the real W3C hand-right.glb upright (+Y) with back facing target (-Z) and index over folded thumb', async () => {
+  it('poses the real W3C hand-right.glb upright (+Y) with back facing target (-Z) and index tucked under thumb', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
@@ -213,11 +213,12 @@ describe('buildHandRig', () => {
     // Palm faces viewer (+Z) while back of hand faces target (-Z)
     expect(idxMid.z).toBeGreaterThan(wrist.z + 0.4);
     expect(ringMid.z).toBeGreaterThan(wrist.z + 0.4);
-    expect(thumbTip.z).toBeGreaterThan(wrist.z + 0.25);
+    expect(thumbTip.z).toBeGreaterThan(wrist.z + 0.4);
 
-    // Thumb is folded inward underneath and index finger curls over on top of the thumb (+Z)
-    expect(idxMid.z).toBeGreaterThan(thumbDistal.z);
-    expect(idxTip.z).toBeGreaterThan(thumbTip.z);
+    // Index finger is tucked cleanly underneath while the thumb presses over the front/top of it
+    expect(thumbDistal.z).toBeGreaterThan(idxMid.z);
+    expect(thumbTip.z).toBeGreaterThan(idxTip.z);
+    expect(thumbTip.y).toBeGreaterThan(idxTip.y);
 
     // Material converted from default gray to warm non-wireframe skin tone
     const mesh = posed.getObjectByName('r_handMeshNode');

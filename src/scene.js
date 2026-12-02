@@ -60,7 +60,7 @@ function disposeSubtree(root) {
 /**
  * Poses the flat WebXR 25-bone right-hand GLB skeleton upright (+Y):
  * middle finger points straight up (+Y), back of hand faces target (-Z), palm faces viewer (+Z),
- * thumb folds inward against palm and index finger curls over the thumb.
+ * index finger curls tightly underneath while the thumb presses over the front/top of it.
  */
 export function poseMiddleFingerHand(handScene) {
   const get = (name) => handScene.getObjectByName(name);
@@ -100,26 +100,26 @@ export function poseMiddleFingerHand(handScene) {
     get('thumb-tip'),
   ];
 
-  // Fold thumb inward against the palm underneath the index finger
-  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.30);
-  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.14);
-  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.45);
-  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.82);
-  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.68);
-
-  // Curl index finger cleanly over the top of the folded thumb
-  rotateBoneChain(indexChain, 1, LOCAL_X, -1.32);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -1.55);
-  rotateBoneChain(indexChain, 3, LOCAL_X, -0.95);
+  // Curl index finger tightly and deeply into the palm (underneath the thumb)
+  rotateBoneChain(indexChain, 1, LOCAL_X, -1.72);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -1.75);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -1.05);
 
   // Curl ring and pinky tightly into the palm
-  rotateBoneChain(ringChain, 1, LOCAL_X, -1.62);
-  rotateBoneChain(ringChain, 2, LOCAL_X, -1.65);
-  rotateBoneChain(ringChain, 3, LOCAL_X, -0.95);
+  rotateBoneChain(ringChain, 1, LOCAL_X, -1.68);
+  rotateBoneChain(ringChain, 2, LOCAL_X, -1.70);
+  rotateBoneChain(ringChain, 3, LOCAL_X, -1.00);
 
-  rotateBoneChain(pinkyChain, 1, LOCAL_X, -1.68);
-  rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.60);
-  rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.90);
+  rotateBoneChain(pinkyChain, 1, LOCAL_X, -1.70);
+  rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.65);
+  rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.95);
+
+  // Wrap thumb over the front/top (+Z, +Y) of the tucked index finger
+  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.32);
+  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.51);
+  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.38);
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.70);
+  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.75);
 
   // Keep middle finger straight up along +Y
   rotateBoneChain(middleChain, 1, LOCAL_X, 0.08);
