@@ -74,6 +74,32 @@ describe('createAppState', () => {
     expect(lockedVm.buttonLabel).toBe('재조준');
   });
 
+  it('supports thumbs-up (good) mode with good copy and disables mosaic button/effect', () => {
+    const app = createAppState();
+    app.selectGesture('middle');
+    app.toggleMosaic();
+    expect(app.computeView(snap()).mosaicEnabled).toBe(true);
+
+    app.selectGesture('good');
+    const aimVm = app.computeView(snap());
+    expect(aimVm.phase).toBe('AIMING');
+    expect(aimVm.gesture).toBe('good');
+    expect(aimVm.buttonLabel).toBe('굿 락온');
+    expect(aimVm.statusText).toBe('GOOD SCAN');
+    expect(aimVm.secondaryReadout).toBe('ALIGN GOOD TARGET');
+    expect(aimVm.showMosaicButton).toBe(false);
+    expect(aimVm.mosaicEnabled).toBe(false);
+
+    app.lock(0);
+    const onTargetVm = app.computeView(snap({ headingRad: 0 }));
+    expect(onTargetVm.phase).toBe('LOCKED');
+    expect(onTargetVm.statusText).toBe('GOOD ON TARGET');
+    expect(onTargetVm.buttonLabel).toBe('재조준');
+
+    const offTargetVm = app.computeView(snap({ headingRad: Math.PI / 2 }));
+    expect(offTargetVm.statusText).toBe('GOOD LOCKED');
+  });
+
   it('shows iOS sensor activation pill when needs-permission and SIM badge when in sim mode', () => {
     const app = createAppState();
     app.selectGesture('middle');

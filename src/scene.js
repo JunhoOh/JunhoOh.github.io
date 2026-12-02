@@ -6,6 +6,8 @@ const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
 const COLOR_HEART_LOCKED = new THREE.Color(0xff4d8d);
 const COLOR_HEART_ON_TARGET = new THREE.Color(0xff94be);
+const COLOR_GOOD_LOCKED = new THREE.Color(0xffb800);
+const COLOR_GOOD_ON_TARGET = new THREE.Color(0xffe066);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
 const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.25, 0);
@@ -195,12 +197,33 @@ function applyFingerHeartPose(handScene) {
   rotateBoneChain(thumbChain, 1, LOCAL_X, -0.02);
 }
 
+function applyThumbsUpPose(handScene) {
+  const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
+
+  // Curl all four fingers tightly into a closed fist
+  for (const chain of [indexChain, middleChain, ringChain, pinkyChain]) {
+    rotateBoneChain(chain, 1, LOCAL_X, -1.78);
+    rotateBoneChain(chain, 2, LOCAL_X, -1.78);
+    rotateBoneChain(chain, 3, LOCAL_X, -1.10);
+  }
+
+  // Extend thumb straight outward along +X so holder Z-rotation stands it straight up (+Y)
+  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(0.95, 0.26, 0.10));
+  rotateBoneChain(thumbChain, 1, LOCAL_X, 0.04);
+  rotateBoneChain(thumbChain, 2, LOCAL_X, 0.04);
+  scaleFingerLength(thumbChain, 1, 0.88);
+}
+
 function configureHolderForGesture(holder, gesture) {
   holder.scale.set(1, 1, 1);
   if (gesture === 'heart') {
     // First-person right-hand radial view: thumb edge faces viewer (+Z), curled palm on left (-X), back on right (+X)
     holder.rotation.set(0, -1.18, 0);
     holder.position.set(0.14, 0, 0);
+  } else if (gesture === 'good') {
+    // Classic side-3/4 thumbs-up: thumb points straight up (+Y) while 4 curled fingers stack facing viewer
+    holder.rotation.set(0, -0.24, 1.40);
+    holder.position.set(0.10, 0.08, -0.15);
   } else {
     holder.rotation.set(0, 0, 0);
     holder.position.set(0, 0, 0);
@@ -254,6 +277,15 @@ export function poseMiddleFingerHand(handScene) {
 export function poseFingerHeartHand(handScene) {
   applyFingerHeartPose(handScene);
   return prepareHandHolder(handScene, 'heart');
+}
+
+/**
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton into an upright thumbs-up (good) fist:
+ * thumb points straight up (+Y) while all four fingers curl into a vertically stacked fist.
+ */
+export function poseThumbsUpHand(handScene) {
+  applyThumbsUpPose(handScene);
+  return prepareHandHolder(handScene, 'good');
 }
 
 /**
@@ -728,14 +760,14 @@ export function createRadarScene(
   let destroyed = false;
 
   const applyActiveAccentColor = () => {
-    const targetColor =
-      activeGesture === 'heart'
-        ? isOnTarget
-          ? COLOR_HEART_ON_TARGET
-          : COLOR_HEART_LOCKED
-        : isOnTarget
-          ? COLOR_ON_TARGET
-          : COLOR_LOCKED;
+    let targetColor;
+    if (activeGesture === 'heart') {
+      targetColor = isOnTarget ? COLOR_HEART_ON_TARGET : COLOR_HEART_LOCKED;
+    } else if (activeGesture === 'good') {
+      targetColor = isOnTarget ? COLOR_GOOD_ON_TARGET : COLOR_GOOD_LOCKED;
+    } else {
+      targetColor = isOnTarget ? COLOR_ON_TARGET : COLOR_LOCKED;
+    }
     for (const mat of rig.userData.accentMaterials) {
       mat.color.copy(targetColor);
       if (mat.emissive) mat.emissive.copy(targetColor);
@@ -748,6 +780,8 @@ export function createRadarScene(
     restoreBoneRestState(loadedHandScene, restBoneState);
     if (activeGesture === 'heart') {
       applyFingerHeartPose(loadedHandScene);
+    } else if (activeGesture === 'good') {
+      applyThumbsUpPose(loadedHandScene);
     } else {
       applyMiddleFingerPose(loadedHandScene);
     }
@@ -798,7 +832,7 @@ export function createRadarScene(
   };
 
   const setGesture = (gesture) => {
-    const next = gesture === 'heart' ? 'heart' : 'middle';
+    const next = gesture === 'heart' || gesture === 'good' ? gesture : 'middle';
     if (next === activeGesture) return;
     activeGesture = next;
     if (rig.userData.heartBadge) {

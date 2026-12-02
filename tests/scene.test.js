@@ -10,6 +10,7 @@ import {
   createRadarScene,
   poseMiddleFingerHand,
   poseFingerHeartHand,
+  poseThumbsUpHand,
   projectMiddleFingerScreenRect,
 } from '../src/scene.js';
 
@@ -414,12 +415,59 @@ describe('buildHandRig', () => {
     expect(mosaicCanvas.style.display).toBe('none');
     expect(drawImage).not.toHaveBeenCalled();
 
-    ctrl.setGesture('middle');
+    ctrl.setGesture('good');
     frames.shift()(32);
+    expect(heartBadge.visible).toBe(false);
+    expect(handPivot.rotation.x).toBeCloseTo(0, 4);
+    expect(mosaicCanvas.style.display).toBe('none');
+    expect(drawImage).not.toHaveBeenCalled();
+
+    const targetRig = renderedScene.getObjectByName('targetRig');
+    expect(targetRig.userData.accentMaterials[0].color.getHex()).toBe(0xffb800);
+    ctrl.setOnTarget(true);
+    expect(targetRig.userData.accentMaterials[0].color.getHex()).toBe(0xffe066);
+
+    ctrl.setGesture('middle');
+    frames.shift()(48);
     expect(heartBadge.visible).toBe(false);
     expect(handPivot.rotation.x).toBeCloseTo(0, 4);
     expect(mosaicCanvas.style.display).toBe('block');
 
     ctrl.destroy();
+  });
+
+  it('poses hand-right.glb into an upright thumbs-up (good) fist with vertical thumb and stacked curled fingers', async () => {
+    const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
+
+    const posed = poseThumbsUpHand(gltf.scene);
+    posed.updateMatrixWorld(true);
+
+    const wp = (name) => {
+      const obj = posed.getObjectByName(name);
+      expect(obj).toBeTruthy();
+      return obj.getWorldPosition(new THREE.Vector3());
+    };
+
+    const wrist = wp('wrist');
+    const thumbProx = wp('thumb-phalanx-proximal');
+    const thumbTip = wp('thumb-tip');
+    const idxMid = wp('index-finger-phalanx-intermediate');
+    const midMid = wp('middle-finger-phalanx-intermediate');
+    const ringMid = wp('ring-finger-phalanx-intermediate');
+    const pinkyMid = wp('pinky-finger-phalanx-intermediate');
+
+    // Thumb stands straight up (+Y) well above the curled fist
+    expect(thumbTip.y).toBeGreaterThan(idxMid.y + 0.7);
+    expect(Math.abs(thumbTip.x - thumbProx.x)).toBeLessThan(0.08);
+    expect(Math.abs(thumbTip.z - thumbProx.z)).toBeLessThan(0.08);
+
+    // All 4 curled fingers stack vertically from index (top) down to pinky (bottom) on the left of the wrist
+    expect(idxMid.y).toBeGreaterThan(midMid.y + 0.1);
+    expect(midMid.y).toBeGreaterThan(ringMid.y + 0.1);
+    expect(ringMid.y).toBeGreaterThan(pinkyMid.y + 0.1);
+    expect(idxMid.x).toBeLessThan(thumbTip.x - 0.3);
+    expect(wrist.x).toBeGreaterThan(thumbTip.x + 0.3);
   });
 });
