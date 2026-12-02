@@ -11,6 +11,7 @@ const statusTextEl = document.getElementById('status-text');
 const primaryReadoutEl = document.getElementById('primary-readout');
 const secondaryReadoutEl = document.getElementById('secondary-readout');
 const sensorPillEl = document.getElementById('sensor-pill');
+const mosaicBtnEl = document.getElementById('mosaic-btn');
 const compassTapeEl = document.getElementById('compass-tape');
 const stageEl = document.getElementById('stage');
 const canvasEl = document.getElementById('radar-canvas');
@@ -59,11 +60,15 @@ function renderHud(sensorSnap) {
 
   appEl.dataset.phase = vm.phase;
   appEl.dataset.onTarget = String(vm.onTarget);
+  appEl.dataset.mosaic = vm.mosaicEnabled ? 'on' : 'off';
 
   statusTextEl.textContent = vm.statusText;
   primaryReadoutEl.textContent = vm.primaryReadout;
   secondaryReadoutEl.textContent = vm.secondaryReadout;
   actionBtnEl.textContent = vm.buttonLabel;
+
+  mosaicBtnEl.textContent = vm.mosaicButtonLabel;
+  mosaicBtnEl.setAttribute('aria-pressed', String(vm.mosaicEnabled));
 
   sensorPillEl.textContent = vm.sensorBadgeText;
   sensorPillEl.disabled = !vm.showPermissionButton;
@@ -114,6 +119,11 @@ function syncCanvasSize() {
 
 cameraBtnEl.addEventListener('click', () => {
   camera.toggle();
+});
+
+mosaicBtnEl.addEventListener('click', () => {
+  appState.toggleMosaic();
+  renderHud(sensor.getSnapshot());
 });
 
 sensorPillEl.addEventListener('click', async () => {

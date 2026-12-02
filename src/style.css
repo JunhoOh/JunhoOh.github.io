@@ -210,8 +210,34 @@ body {
   text-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
 }
 
+.hud-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mosaic-pill {
+  padding: 5px 10px;
+  border: 1px solid var(--green-dim);
+  border-radius: 2px;
+  background: rgba(6, 20, 14, 0.72);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+#app[data-mosaic='on'] .mosaic-pill {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.16);
+  color: var(--green);
+}
+
 .sensor-pill {
-  padding: 4px 10px;
+  padding: 5px 10px;
   border: 1px solid var(--green-dim);
   border-radius: 2px;
   background: rgba(0, 255, 136, 0.08);
@@ -398,6 +424,11 @@ body {
   height: 100%;
   display: block;
   pointer-events: none;
+  transition: filter 180ms ease;
+}
+
+#app[data-mosaic='on'] #radar-canvas {
+  filter: blur(4px);
 }
 
 .hud-bottom {

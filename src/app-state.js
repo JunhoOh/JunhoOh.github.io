@@ -20,6 +20,7 @@ function formatSignedDelta(deltaRad) {
 export function createAppState() {
   let phase = 'AIMING';
   let lockedHeadingRad = null;
+  let mosaicEnabled = true;
 
   const lock = (headingRad) => {
     if (!Number.isFinite(headingRad)) return;
@@ -32,9 +33,15 @@ export function createAppState() {
     lockedHeadingRad = null;
   };
 
+  const toggleMosaic = () => {
+    mosaicEnabled = !mosaicEnabled;
+    return mosaicEnabled;
+  };
+
   const getState = () => ({
     phase,
     lockedHeadingRad,
+    mosaicEnabled,
   });
 
   const computeView = (sensorSnap) => {
@@ -47,6 +54,7 @@ export function createAppState() {
       : mode === 'live'
         ? 'GYRO LIVE'
         : 'SIM MODE · DRAG';
+    const mosaicButtonLabel = mosaicEnabled ? '모자이크 ON' : '모자이크 OFF';
 
     if (phase === 'LOCKED' && lockedHeadingRad !== null) {
       const deltaRad = shortestAngleDelta(headingRad, lockedHeadingRad);
@@ -61,6 +69,8 @@ export function createAppState() {
         secondaryReadout: `LOCK ${formatAzimuth(lockedHeadingRad)}`,
         sensorBadgeText,
         showPermissionButton,
+        mosaicEnabled,
+        mosaicButtonLabel,
         deltaRad,
         onTarget,
       };
@@ -68,12 +78,14 @@ export function createAppState() {
 
     return {
       phase: 'AIMING',
-      buttonLabel: 'ㅄ 락온',
+      buttonLabel: '타깃 락온',
       statusText: 'TGT SCAN',
       primaryReadout: formatAzimuth(headingRad),
       secondaryReadout: 'ALIGN CROSSHAIR',
       sensorBadgeText,
       showPermissionButton,
+      mosaicEnabled,
+      mosaicButtonLabel,
       deltaRad: 0,
       onTarget: false,
     };
@@ -83,6 +95,7 @@ export function createAppState() {
     getState,
     lock,
     reset,
+    toggleMosaic,
     computeView,
   };
 }
