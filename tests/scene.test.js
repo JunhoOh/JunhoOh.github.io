@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
-import { buildHandRig, fitCameraToRig, createRadarScene } from '../src/scene.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { buildHandRig, fitCameraToRig, createRadarScene, poseMiddleFingerHand } from '../src/scene.js';
 
 describe('buildHandRig', () => {
   it('constructs palm, five named fingers, forward tilt toward -Z, and radar arrow along -Z', () => {
@@ -163,5 +166,49 @@ describe('buildHandRig', () => {
     expect(rollGroup.rotation.z).toBeLessThan(Math.PI / 6);
 
     ctrl.destroy();
+  });
+
+  it('poses the real W3C hand-right.glb skeleton into an anatomical middle-finger gesture', async () => {
+    const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
+
+    const posed = poseMiddleFingerHand(gltf.scene);
+    posed.updateMatrixWorld(true);
+
+    const wp = (name) => {
+      const obj = posed.getObjectByName(name);
+      expect(obj).toBeTruthy();
+      return obj.getWorldPosition(new THREE.Vector3());
+    };
+
+    const wrist = wp('wrist');
+    const midProx = wp('middle-finger-phalanx-proximal');
+    const midTip = wp('middle-finger-tip');
+    const idxMid = wp('index-finger-phalanx-intermediate');
+    const idxTip = wp('index-finger-tip');
+    const ringTip = wp('ring-finger-tip');
+    const pinkyTip = wp('pinky-finger-tip');
+    const thumbTip = wp('thumb-tip');
+
+    // Middle finger extends straight up (+Y) well above all curled fingers
+    expect(midTip.y).toBeGreaterThan(idxTip.y + 0.8);
+    expect(midTip.y).toBeGreaterThan(ringTip.y + 0.8);
+    expect(midTip.y).toBeGreaterThan(pinkyTip.y + 0.8);
+    expect(midTip.y).toBeGreaterThan(idxMid.y + 0.8);
+
+    // Curled fingers fold forward (+Z toward viewer palm side) and down below middle knuckle
+    expect(idxMid.z).toBeGreaterThan(wrist.z + 0.3);
+    expect(idxTip.y).toBeLessThan(midProx.y);
+    expect(ringTip.y).toBeLessThan(midProx.y);
+    expect(pinkyTip.y).toBeLessThan(midProx.y);
+
+    // Thumb wraps cleanly in front (+Z) of curled index finger
+    expect(thumbTip.z).toBeGreaterThan(idxMid.z);
+
+    // Material converted from default gray to warm non-wireframe skin tone
+    const mesh = posed.getObjectByName('r_handMeshNode');
+    expect(mesh.material.wireframe).toBe(false);
+    expect(mesh.material.color.getHex()).not.toBe(0xbcbcbc);
   });
 });

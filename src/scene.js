@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { lerpAngle } from './orientation.js';
+import handGlbUrl from './assets/hand-right.glb?url';
 
 const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
@@ -8,6 +10,135 @@ const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.35, 0);
 const CAMERA_VIEW_DIR = new THREE.Vector3(0, 1.85, 4.75).normalize();
 const RIG_BOUNDING_RADIUS = 2.45;
+
+const LOCAL_X = new THREE.Vector3(1, 0, 0);
+const LOCAL_Y = new THREE.Vector3(0, 1, 0);
+const LOCAL_Z = new THREE.Vector3(0, 0, 1);
+
+// Maps WebXR right-hand rest axes (back +X, fingers -Y, pinky +Z) to scene space (back -Z, fingers +Y, thumb +X).
+const HAND_ORIENT_BASIS = new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0, 0, -1),
+  new THREE.Vector3(0, -1, 0),
+  new THREE.Vector3(-1, 0, 0),
+);
+
+function rotateBoneChain(bones, jointIndex, localAxis, angleRad) {
+  const pivot = bones[jointIndex];
+  if (!pivot) return;
+  const worldAxis = localAxis.clone().applyQuaternion(pivot.quaternion).normalize();
+  const deltaQ = new THREE.Quaternion().setFromAxisAngle(worldAxis, angleRad);
+  const origin = pivot.position.clone();
+
+  for (let i = jointIndex; i < bones.length; i += 1) {
+    const bone = bones[i];
+    if (!bone) continue;
+    bone.position.sub(origin).applyQuaternion(deltaQ).add(origin);
+    bone.quaternion.premultiply(deltaQ);
+  }
+}
+
+function disposeSubtree(root) {
+  const disposedGeos = new Set();
+  const disposedMats = new Set();
+  root.traverse((obj) => {
+    if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+      disposedGeos.add(obj.geometry);
+      obj.geometry.dispose();
+    }
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!disposedMats.has(mat)) {
+          disposedMats.add(mat);
+          mat.dispose();
+        }
+      }
+    }
+  });
+}
+
+/**
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton into a raised middle-finger gesture
+ * oriented with palm toward +Z (viewer), back of hand toward -Z (target), and middle finger up (+Y).
+ */
+export function poseMiddleFingerHand(handScene) {
+  const get = (name) => handScene.getObjectByName(name);
+
+  const indexChain = [
+    get('index-finger-metacarpal'),
+    get('index-finger-phalanx-proximal'),
+    get('index-finger-phalanx-intermediate'),
+    get('index-finger-phalanx-distal'),
+    get('index-finger-tip'),
+  ];
+  const ringChain = [
+    get('ring-finger-metacarpal'),
+    get('ring-finger-phalanx-proximal'),
+    get('ring-finger-phalanx-intermediate'),
+    get('ring-finger-phalanx-distal'),
+    get('ring-finger-tip'),
+  ];
+  const pinkyChain = [
+    get('pinky-finger-metacarpal'),
+    get('pinky-finger-phalanx-proximal'),
+    get('pinky-finger-phalanx-intermediate'),
+    get('pinky-finger-phalanx-distal'),
+    get('pinky-finger-tip'),
+  ];
+  const thumbChain = [
+    get('thumb-metacarpal'),
+    get('thumb-phalanx-proximal'),
+    get('thumb-phalanx-distal'),
+    get('thumb-tip'),
+  ];
+
+  // Curl index, ring, and pinky tightly into the palm
+  rotateBoneChain(indexChain, 1, LOCAL_X, -1.55);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -1.65);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -0.95);
+
+  rotateBoneChain(ringChain, 1, LOCAL_X, -1.62);
+  rotateBoneChain(ringChain, 2, LOCAL_X, -1.65);
+  rotateBoneChain(ringChain, 3, LOCAL_X, -0.95);
+
+  rotateBoneChain(pinkyChain, 1, LOCAL_X, -1.68);
+  rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.60);
+  rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.90);
+
+  // Wrap thumb snugly across the front (+Z) of the curled index knuckle
+  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.28);
+  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.22);
+  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.46);
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.64);
+  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.64);
+
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: 0xe6ad8a,
+    roughness: 0.56,
+    metalness: 0.02,
+  });
+
+  handScene.traverse((obj) => {
+    if (obj.isMesh) {
+      if (obj.material) {
+        const oldMats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of oldMats) m.dispose?.();
+      }
+      obj.material = skinMat;
+      // Skinned bones moved away from rest pose; prevent stale rest-pose bounding frustum culling.
+      obj.frustumCulled = false;
+    }
+  });
+
+  handScene.quaternion.setFromRotationMatrix(HAND_ORIENT_BASIS);
+  handScene.scale.setScalar(11.5);
+  handScene.position.set(0.11, 0.05, 0.42);
+
+  const holder = new THREE.Group();
+  holder.name = 'posedHandModel';
+  holder.add(handScene);
+  return holder;
+}
 
 /**
  * Frames the camera so the full 3D hand + radar ring + directional arrow stay inside
@@ -341,6 +472,30 @@ export function createRadarScene(
   let isOnTarget = false;
   let destroyed = false;
 
+  if (!customRenderer) {
+    new GLTFLoader().load(
+      handGlbUrl,
+      (gltf) => {
+        if (destroyed) {
+          disposeSubtree(gltf.scene);
+          return;
+        }
+        const posedHand = poseMiddleFingerHand(gltf.scene);
+        const handPivot = rig.userData.handPivot;
+        while (handPivot.children.length > 0) {
+          const old = handPivot.children[0];
+          handPivot.remove(old);
+          disposeSubtree(old);
+        }
+        handPivot.add(posedHand);
+      },
+      undefined,
+      () => {
+        // Keep procedural fallback hand if GLB load fails
+      },
+    );
+  }
+
   const setOnTarget = (onTarget) => {
     const next = Boolean(onTarget);
     if (next === isOnTarget) return;
@@ -420,23 +575,7 @@ export function createRadarScene(
     if (destroyed) return;
     destroyed = true;
     stop();
-    const disposedGeos = new Set();
-    const disposedMats = new Set();
-    rollGroup.traverse((obj) => {
-      if (obj.geometry && !disposedGeos.has(obj.geometry)) {
-        disposedGeos.add(obj.geometry);
-        obj.geometry.dispose();
-      }
-      if (obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const mat of mats) {
-          if (!disposedMats.has(mat)) {
-            disposedMats.add(mat);
-            mat.dispose();
-          }
-        }
-      }
-    });
+    disposeSubtree(rollGroup);
     renderer.dispose();
   };
 
