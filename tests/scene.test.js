@@ -341,10 +341,11 @@ describe('buildHandRig', () => {
     // Pure unmirrored right hand turned into first-person radial view
     expect(posed.scale.x).toBe(1);
 
-    // Thumb stands highest in the foreground (+Z) while index fingertip peeks out to the LEFT (-X) behind it
-    expect(thumbTip.z).toBeGreaterThan(idxTip.z + 0.1);
-    expect(thumbTip.y).toBeGreaterThan(idxTip.y);
-    expect(idxTip.x).toBeLessThan(thumbTip.x - 0.3);
+    // Thumb stands in foreground (+Z) while index fingertip crosses behind it with matched symmetric lobe length
+    expect(thumbTip.z).toBeGreaterThan(idxTip.z + 0.15);
+    expect(Math.abs(thumbTip.y - idxTip.y)).toBeLessThan(0.05);
+    expect(thumbTip.x - idxTip.x).toBeGreaterThan(0.22);
+    expect(thumbTip.x - idxTip.x).toBeLessThan(0.35);
 
     // 3 curled fingers tuck neatly on the LEFT side of the wrist, below thumb/index tips
     expect(midMid.x).toBeLessThan(wrist.x - 0.3);

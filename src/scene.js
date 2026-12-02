@@ -183,12 +183,12 @@ function applyFingerHeartPose(handScene) {
   rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.68);
   rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.98);
 
-  // Index curls forward toward palm (-X in first-person view) right behind the thumb pad
-  rotateBoneChain(indexChain, 1, LOCAL_Y, -0.06);
-  rotateBoneChain(indexChain, 1, LOCAL_X, -0.92);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -0.42);
-  rotateBoneChain(indexChain, 3, LOCAL_X, -0.22);
-  scaleFingerLength(indexChain, 1, 0.84);
+  // Index shifts right & rises slightly so crossed index lobe matches thumb lobe length symmetrically
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.08);
+  rotateBoneChain(indexChain, 1, LOCAL_X, -0.72);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -0.34);
+  rotateBoneChain(indexChain, 3, LOCAL_X, -0.18);
+  scaleFingerLength(indexChain, 1, 0.76);
 
   // Thumb stands straight up in the foreground (+Z in first-person view), highest peak right above/in front of index
   aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(0.24, 0.94, 0.25));
