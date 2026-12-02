@@ -311,10 +311,10 @@ function configureHolderForGesture(holder, gesture) {
     // First-person right-hand radial view: thumb edge faces viewer (+Z), curled palm on left (-X), back on right (+X)
     holder.rotation.set(0, -1.18, 0);
     holder.position.set(0.14, 0, 0);
-  } else if (gesture === 'good') {
-    // Forward-facing first-person thumbs-up: fist aims straight toward target (-Z) while thumb stands straight up (+Y)
+  } else if (gesture === 'good' || gesture === 'rock') {
+    // Forward-facing first-person fist: knuckles aim straight toward target (-Z) ahead of wrist (+Z)
     holder.rotation.set(0, -1.68, 1.48);
-    holder.position.set(0.08, 0.06, 0.24);
+    holder.position.set(0.08, gesture === 'rock' ? 0.16 : 0.06, 0.24);
   } else if (gesture === 'gun') {
     // Forward-facing finger-gun: extended index barrel aims laser-straight along -Z with thumb cocked up (+Y)
     holder.rotation.set(0, -1.57, 1.54);

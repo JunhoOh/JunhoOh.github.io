@@ -580,13 +580,22 @@ describe('buildHandRig', () => {
     expect(sIdx.y - sMid.y).toBeGreaterThan(0.45);
     expect(sRing.z).toBeGreaterThan(sIdx.z + 0.8);
 
-    // Rock: all four fingers curled low into a fist and thumb tucked across front (not upright)
+    // Rock: forward-facing fist matching good orientation (knuckles forward -Z ahead of wrist +Z, thumb tucked not upright)
     const rockPosed = poseRockHand((await loadFresh()).scene);
     rockPosed.updateMatrixWorld(true);
-    for (const n of ['index-finger-tip', 'middle-finger-tip', 'ring-finger-tip', 'pinky-finger-tip']) {
-      expect(wp(rockPosed, n).y).toBeLessThan(0.4);
-    }
-    expect(wp(rockPosed, 'thumb-tip').y).toBeLessThan(0.75);
+    const rWrist = wp(rockPosed, 'wrist');
+    const rThumb = wp(rockPosed, 'thumb-tip');
+    const rIdxProx = wp(rockPosed, 'index-finger-phalanx-proximal');
+    const rIdxMid = wp(rockPosed, 'index-finger-phalanx-intermediate');
+    const rMidMid = wp(rockPosed, 'middle-finger-phalanx-intermediate');
+    const rRingMid = wp(rockPosed, 'ring-finger-phalanx-intermediate');
+    const rPinkyMid = wp(rockPosed, 'pinky-finger-phalanx-intermediate');
+    expect(rIdxProx.z).toBeLessThan(rWrist.z - 0.8);
+    expect(Math.abs(rIdxProx.x - rWrist.x)).toBeLessThan(0.15);
+    expect(rIdxMid.y).toBeGreaterThan(rMidMid.y + 0.1);
+    expect(rMidMid.y).toBeGreaterThan(rRingMid.y + 0.1);
+    expect(rRingMid.y).toBeGreaterThan(rPinkyMid.y + 0.1);
+    expect(rThumb.y).toBeLessThan(rIdxProx.y + 0.35);
 
     // Paper (RPS): rotated right 90 + down 90 like scissors/good so open 5-finger fan extends straight forward (-Z)
     const paperPosed = posePaperHand((await loadFresh()).scene);

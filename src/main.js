@@ -168,7 +168,7 @@ const GESTURE_PREVIEW_META = {
     confirmLabel: '브이 조준 시작',
   },
   scissors: {
-    icon: '✂️',
+    icon: '✌️',
     name: '가위',
     desc: '타깃 향해 정면 가위 고정',
     confirmLabel: '가위 조준 시작',
