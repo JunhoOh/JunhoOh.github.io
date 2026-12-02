@@ -1,0 +1,393 @@
+:root {
+  --bg: #040907;
+  --bg-radial: #0a1f16;
+  --green: #00ff88;
+  --green-dim: rgba(0, 255, 136, 0.28);
+  --green-faint: rgba(0, 255, 136, 0.09);
+  --red: #ff3b30;
+  --red-dim: rgba(255, 59, 48, 0.35);
+  --text: #d7ffec;
+  --muted: rgba(164, 232, 198, 0.65);
+  --accent: var(--green);
+  --font-mono: 'Consolas', 'SFMono-Regular', 'Menlo', 'Malgun Gothic', monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  background: radial-gradient(circle at 50% 46%, var(--bg-radial) 0%, var(--bg) 72%);
+  touch-action: none;
+  overflow: hidden;
+}
+
+#app[data-phase='LOCKED'][data-on-target='false'] {
+  --accent: var(--red);
+}
+
+#app[data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--green);
+}
+
+.hud-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--green-faint) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--green-faint) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 50% 48%, #000 35%, transparent 92%);
+}
+
+.hud-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+  opacity: 0.55;
+}
+
+.corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  border-color: var(--accent);
+  opacity: 0.65;
+  z-index: 4;
+  transition: border-color 180ms ease;
+}
+
+.corner-tl {
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+
+.corner-tr {
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+
+.corner-bl {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 12px;
+  border-bottom: 2px solid;
+  border-left: 2px solid;
+}
+
+.corner-br {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: 12px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+}
+
+.hud-top {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: calc(max(16px, env(safe-area-inset-top)) + 6px) 22px 10px;
+  gap: 12px;
+}
+
+.hud-status-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.status-text {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(0, 255, 136, 0.35);
+}
+
+#app[data-phase='LOCKED'][data-on-target='false'] .status-text {
+  text-shadow: 0 0 12px rgba(255, 59, 48, 0.55);
+}
+
+.secondary-readout {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.hud-telemetry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.primary-readout {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  text-shadow: 0 0 12px rgba(0, 255, 136, 0.3);
+}
+
+.sensor-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--green-dim);
+  border-radius: 2px;
+  background: rgba(0, 255, 136, 0.08);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  cursor: default;
+}
+
+.sensor-pill:not(:disabled) {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.18);
+  color: var(--green);
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(0, 255, 136, 0.25);
+}
+
+.compass-strip {
+  position: relative;
+  z-index: 5;
+  height: 28px;
+  margin: 0 22px;
+  border-top: 1px solid var(--green-dim);
+  border-bottom: 1px solid var(--green-dim);
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+
+.compass-center-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 100%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  z-index: 2;
+}
+
+.compass-tape {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.compass-tick {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  font-size: 0.65rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.compass-tick.cardinal {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  cursor: grab;
+}
+
+.stage:active {
+  cursor: grabbing;
+}
+
+.reticle-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.reticle {
+  width: min(72vw, 300px);
+  height: min(72vw, 300px);
+  filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.3));
+}
+
+.reticle-outer-dash {
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-dasharray: 8 10;
+  opacity: 0.45;
+  transform-origin: 130px 130px;
+  animation: slowSpin 26s linear infinite;
+}
+
+.reticle-main-ring {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  opacity: 0.85;
+}
+
+.reticle-inner-ring {
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  opacity: 0.7;
+}
+
+.reticle-cross {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  opacity: 0.82;
+}
+
+.reticle-tick {
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+
+.reticle-dot {
+  fill: var(--accent);
+}
+
+#app[data-phase='LOCKED'] .reticle-wrap {
+  opacity: 0.22;
+  transform: scale(1.14);
+}
+
+#app[data-phase='LOCKED'] .reticle-cross,
+#app[data-phase='LOCKED'] .reticle-inner-ring,
+#app[data-phase='LOCKED'] .reticle-dot {
+  opacity: 0;
+}
+
+#radar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.hud-bottom {
+  position: relative;
+  z-index: 6;
+  padding: 12px 24px calc(max(22px, env(safe-area-inset-bottom)) + 8px);
+  display: flex;
+  justify-content: center;
+}
+
+.action-btn {
+  width: min(100%, 300px);
+  min-height: 58px;
+  padding: 14px 24px;
+  border: 2px solid var(--green);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(0, 255, 136, 0.22) 0%, rgba(0, 128, 72, 0.34) 100%);
+  color: #ebfff5;
+  font-family: inherit;
+  font-size: 1.18rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 12px rgba(0, 255, 136, 0.5);
+  box-shadow:
+    0 0 20px rgba(0, 255, 136, 0.22),
+    inset 0 0 16px rgba(0, 255, 136, 0.14);
+  cursor: pointer;
+  transition: transform 90ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.action-btn:active {
+  transform: scale(0.97);
+}
+
+#app[data-phase='LOCKED'] .action-btn {
+  border-color: var(--red);
+  background: linear-gradient(180deg, rgba(255, 59, 48, 0.24) 0%, rgba(140, 20, 16, 0.38) 100%);
+  text-shadow: 0 0 12px rgba(255, 59, 48, 0.55);
+  box-shadow:
+    0 0 22px rgba(255, 59, 48, 0.26),
+    inset 0 0 16px rgba(255, 59, 48, 0.15);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,143 @@
+import './style.css';
+import { createAppState } from './app-state.js';
+import { createOrientationController } from './sensor.js';
+import { createRadarScene } from './scene.js';
+
+const appEl = document.getElementById('app');
+const statusTextEl = document.getElementById('status-text');
+const primaryReadoutEl = document.getElementById('primary-readout');
+const secondaryReadoutEl = document.getElementById('secondary-readout');
+const sensorPillEl = document.getElementById('sensor-pill');
+const compassTapeEl = document.getElementById('compass-tape');
+const stageEl = document.getElementById('stage');
+const canvasEl = document.getElementById('radar-canvas');
+const actionBtnEl = document.getElementById('action-btn');
+
+// Build a seamless 3-cycle compass tape (every 15 deg = 32px, 24 ticks per 360 deg = 768px per cycle)
+const TICK_STEP_DEG = 15;
+const TICK_WIDTH_PX = 32;
+const PX_PER_DEG = TICK_WIDTH_PX / TICK_STEP_DEG;
+const CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+
+function buildCompassTape() {
+  const frag = document.createDocumentFragment();
+  for (let cycle = -1; cycle <= 1; cycle += 1) {
+    for (let deg = 0; deg < 360; deg += TICK_STEP_DEG) {
+      const span = document.createElement('span');
+      const cardinal = CARDINALS[deg];
+      span.className = cardinal ? 'compass-tick cardinal' : 'compass-tick';
+      span.textContent = cardinal ?? String(deg).padStart(3, '0');
+      frag.appendChild(span);
+    }
+  }
+  compassTapeEl.appendChild(frag);
+}
+
+buildCompassTape();
+
+const appState = createAppState();
+const radarScene = createRadarScene(canvasEl);
+
+let isLocking = false;
+let activePointerId = null;
+let lastPointerX = 0;
+
+function updateCompassTape(headingRad) {
+  const deg = (((headingRad * 180) / Math.PI) % 360 + 360) % 360;
+  // Center of the middle cycle (360 deg offset + half tick width so 000 aligns under center mark)
+  const offsetPx = (360 + deg) * PX_PER_DEG + TICK_WIDTH_PX * 0.5;
+  compassTapeEl.style.transform = `translate3d(${-offsetPx.toFixed(1)}px, 0, 0)`;
+}
+
+function renderHud(sensorSnap) {
+  const vm = appState.computeView(sensorSnap);
+
+  appEl.dataset.phase = vm.phase;
+  appEl.dataset.onTarget = String(vm.onTarget);
+
+  statusTextEl.textContent = vm.statusText;
+  primaryReadoutEl.textContent = vm.primaryReadout;
+  secondaryReadoutEl.textContent = vm.secondaryReadout;
+  actionBtnEl.textContent = vm.buttonLabel;
+
+  sensorPillEl.textContent = vm.sensorBadgeText;
+  sensorPillEl.disabled = !vm.showPermissionButton;
+
+  updateCompassTape(sensorSnap.headingRad);
+
+  const isLocked = vm.phase === 'LOCKED';
+  radarScene.setTargetDelta(vm.deltaRad);
+  radarScene.setOnTarget(vm.onTarget);
+  radarScene.setVisible(isLocked);
+}
+
+const sensor = createOrientationController({
+  onChange: renderHud,
+});
+
+function syncCanvasSize() {
+  const rect = stageEl.getBoundingClientRect();
+  radarScene.resize(rect.width, rect.height);
+}
+
+sensorPillEl.addEventListener('click', async () => {
+  if (sensor.getSnapshot().mode !== 'needs-permission') return;
+  const snap = await sensor.requestPermissionAndStart();
+  renderHud(snap);
+});
+
+actionBtnEl.addEventListener('click', async () => {
+  if (isLocking) return;
+
+  if (appState.getState().phase === 'LOCKED') {
+    appState.reset();
+    renderHud(sensor.getSnapshot());
+    return;
+  }
+
+  isLocking = true;
+  try {
+    let snap = sensor.getSnapshot();
+    if (snap.mode === 'needs-permission') {
+      snap = await sensor.requestPermissionAndStart();
+    }
+    appState.lock(snap.headingRad);
+    renderHud(sensor.getSnapshot());
+  } finally {
+    isLocking = false;
+  }
+});
+
+// Desktop / non-sensor drag-to-rotate fallback
+stageEl.addEventListener('pointerdown', (e) => {
+  if (activePointerId !== null) return;
+  activePointerId = e.pointerId;
+  lastPointerX = e.clientX;
+  stageEl.setPointerCapture?.(e.pointerId);
+});
+
+stageEl.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== activePointerId) return;
+  const dx = e.clientX - lastPointerX;
+  lastPointerX = e.clientX;
+  sensor.applyDragDeltaPx(dx);
+});
+
+function releasePointer(e) {
+  if (e.pointerId !== activePointerId) return;
+  activePointerId = null;
+}
+
+stageEl.addEventListener('pointerup', releasePointer);
+stageEl.addEventListener('pointercancel', releasePointer);
+
+window.addEventListener('resize', syncCanvasSize);
+window.addEventListener('beforeunload', () => {
+  sensor.destroy();
+  radarScene.destroy();
+});
+
+syncCanvasSize();
+radarScene.start();
+sensor.start();
+renderHud(sensor.getSnapshot());
