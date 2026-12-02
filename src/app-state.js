@@ -31,6 +31,13 @@ const GESTURE_COPY = {
     lockedStatus: 'GUN LOCKED',
     onTargetStatus: 'GUN ON TARGET',
   },
+  v: {
+    buttonLabel: '브이 락온',
+    scanStatus: 'V SCAN',
+    alignText: 'ALIGN V TARGET',
+    lockedStatus: 'V LOCKED',
+    onTargetStatus: 'V ON TARGET',
+  },
   scissors: {
     buttonLabel: '가위 락온',
     scanStatus: 'SCISSORS SCAN',

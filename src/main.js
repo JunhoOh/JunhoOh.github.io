@@ -161,10 +161,16 @@ const GESTURE_PREVIEW_META = {
     desc: '타깃 정면으로 검지 총 조준',
     confirmLabel: '빵야 조준 시작',
   },
-  scissors: {
+  v: {
     icon: '✌️',
+    name: '브이',
+    desc: '타깃 향해 손바닥 브이 고정',
+    confirmLabel: '브이 조준 시작',
+  },
+  scissors: {
+    icon: '✂️',
     name: '가위',
-    desc: '타깃 향해 V 가위 고정',
+    desc: '타깃 향해 정면 가위 고정',
     confirmLabel: '가위 조준 시작',
   },
   rock: {

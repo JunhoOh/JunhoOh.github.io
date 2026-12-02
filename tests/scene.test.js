@@ -12,6 +12,7 @@ import {
   poseFingerHeartHand,
   poseThumbsUpHand,
   poseFingerGunHand,
+  posePeaceVHand,
   poseScissorsHand,
   poseRockHand,
   posePaperHand,
@@ -442,6 +443,7 @@ describe('buildHandRig', () => {
     expect(targetRig.userData.accentMaterials[0].color.getHex()).toBe(0x7cebff);
 
     for (const [gesture, lockedHex, onTargetHex] of [
+      ['v', 0x84ff4d, 0xc3ff9e],
       ['scissors', 0xa855f7, 0xd8b4fe],
       ['rock', 0xff7a29, 0xffb380],
       ['paper', 0x4f9eff, 0xa3ccff],
@@ -541,7 +543,7 @@ describe('buildHandRig', () => {
     expect(ringMid.y).toBeGreaterThan(pinkyMid.y + 0.1);
   });
 
-  it('poses hand-right.glb cleanly for scissors (V), rock (clenched fist), and paper (open 5-finger fan)', async () => {
+  it('poses hand-right.glb for palm-forward V, forward-thrust scissors & paper, and clenched rock', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const loadFresh = () => {
       const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
@@ -553,17 +555,30 @@ describe('buildHandRig', () => {
       return obj.getWorldPosition(new THREE.Vector3());
     };
 
-    // Scissors: index + middle upright in an open V, ring + pinky curled low
+    // Peace V: upright open V with palm facing forward toward target (-Z)
+    const vPosed = posePeaceVHand((await loadFresh()).scene);
+    vPosed.updateMatrixWorld(true);
+    const vWrist = wp(vPosed, 'wrist');
+    const vThumb = wp(vPosed, 'thumb-tip');
+    const vIdx = wp(vPosed, 'index-finger-tip');
+    const vMid = wp(vPosed, 'middle-finger-tip');
+    const vRing = wp(vPosed, 'ring-finger-tip');
+    expect(vIdx.y).toBeGreaterThan(vRing.y + 0.9);
+    expect(vMid.y).toBeGreaterThan(vRing.y + 0.9);
+    expect(vMid.x - vIdx.x).toBeGreaterThan(0.45);
+    expect(vThumb.z).toBeLessThan(vWrist.z - 0.4);
+
+    // Scissors (RPS): rotated right 90 + down 90 like good/gun so index & middle point straight forward (-Z)
     const scissorsPosed = poseScissorsHand((await loadFresh()).scene);
     scissorsPosed.updateMatrixWorld(true);
+    const sWrist = wp(scissorsPosed, 'wrist');
     const sIdx = wp(scissorsPosed, 'index-finger-tip');
     const sMid = wp(scissorsPosed, 'middle-finger-tip');
     const sRing = wp(scissorsPosed, 'ring-finger-tip');
-    const sPinky = wp(scissorsPosed, 'pinky-finger-tip');
-    expect(sIdx.y).toBeGreaterThan(sRing.y + 0.9);
-    expect(sMid.y).toBeGreaterThan(sRing.y + 0.9);
-    expect(sIdx.x - sMid.x).toBeGreaterThan(0.45);
-    expect(sPinky.y).toBeLessThan(0.4);
+    expect(sIdx.z).toBeLessThan(sWrist.z - 1.4);
+    expect(sMid.z).toBeLessThan(sWrist.z - 1.4);
+    expect(sIdx.y - sMid.y).toBeGreaterThan(0.45);
+    expect(sRing.z).toBeGreaterThan(sIdx.z + 0.8);
 
     // Rock: all four fingers curled low into a fist and thumb tucked across front (not upright)
     const rockPosed = poseRockHand((await loadFresh()).scene);
@@ -573,22 +588,22 @@ describe('buildHandRig', () => {
     }
     expect(wp(rockPosed, 'thumb-tip').y).toBeLessThan(0.75);
 
-    // Paper: all five fingers extended and splayed cleanly across X
+    // Paper (RPS): rotated right 90 + down 90 like scissors/good so open 5-finger fan extends straight forward (-Z)
     const paperPosed = posePaperHand((await loadFresh()).scene);
     paperPosed.updateMatrixWorld(true);
+    const pWrist = wp(paperPosed, 'wrist');
     const pThumb = wp(paperPosed, 'thumb-tip');
     const pIdx = wp(paperPosed, 'index-finger-tip');
     const pMid = wp(paperPosed, 'middle-finger-tip');
     const pRing = wp(paperPosed, 'ring-finger-tip');
     const pPinky = wp(paperPosed, 'pinky-finger-tip');
-    expect(pIdx.y).toBeGreaterThan(1.1);
-    expect(pMid.y).toBeGreaterThan(1.2);
-    expect(pRing.y).toBeGreaterThan(1.1);
-    expect(pPinky.y).toBeGreaterThan(0.85);
-    expect(pThumb.x).toBeGreaterThan(pIdx.x);
-    expect(pIdx.x).toBeGreaterThan(pMid.x);
-    expect(pMid.x).toBeGreaterThan(pRing.x);
-    expect(pRing.x).toBeGreaterThan(pPinky.x);
-    expect(pThumb.x - pPinky.x).toBeGreaterThan(1.4);
+    expect(pIdx.z).toBeLessThan(pWrist.z - 1.4);
+    expect(pMid.z).toBeLessThan(pWrist.z - 1.4);
+    expect(pRing.z).toBeLessThan(pWrist.z - 1.3);
+    expect(pThumb.y).toBeGreaterThan(pIdx.y);
+    expect(pIdx.y).toBeGreaterThan(pMid.y);
+    expect(pMid.y).toBeGreaterThan(pRing.y);
+    expect(pRing.y).toBeGreaterThan(pPinky.y);
+    expect(pThumb.y - pPinky.y).toBeGreaterThan(1.4);
   });
 });

@@ -15,6 +15,9 @@
   --cyan: #00d4ff;
   --cyan-bright: #7cebff;
   --cyan-dim: rgba(0, 212, 255, 0.42);
+  --lime: #84ff4d;
+  --lime-bright: #c3ff9e;
+  --lime-dim: rgba(132, 255, 77, 0.42);
   --violet: #a855f7;
   --violet-bright: #d8b4fe;
   --violet-dim: rgba(168, 85, 247, 0.44);
@@ -92,6 +95,14 @@ body {
   --accent: var(--cyan-bright);
 }
 
+#app[data-gesture='v'] {
+  --accent: var(--lime);
+}
+
+#app[data-gesture='v'][data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--lime-bright);
+}
+
 #app[data-gesture='scissors'] {
   --accent: var(--violet);
 }
@@ -153,6 +164,12 @@ body {
   --wheel-accent: var(--cyan);
   --wheel-accent-dim: var(--cyan-dim);
   --wheel-accent-glow: rgba(0, 212, 255, 0.3);
+}
+
+.select-screen[data-preview-gesture='v'] {
+  --wheel-accent: var(--lime);
+  --wheel-accent-dim: var(--lime-dim);
+  --wheel-accent-glow: rgba(132, 255, 77, 0.3);
 }
 
 .select-screen[data-preview-gesture='scissors'] {
@@ -424,8 +441,8 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(58px, 16.5vw, 70px);
-  height: clamp(58px, 16.5vw, 70px);
+  width: clamp(54px, 15.5vw, 66px);
+  height: clamp(54px, 15.5vw, 66px);
   padding: 0;
   border-radius: 50%;
   border: 2px solid rgba(190, 224, 210, 0.24);
@@ -522,6 +539,11 @@ body {
 #app[data-gesture='gun'] .back-btn {
   border-color: var(--cyan-dim);
   color: #ccf6ff;
+}
+
+#app[data-gesture='v'] .back-btn {
+  border-color: var(--lime-dim);
+  color: #e4ffd6;
 }
 
 #app[data-gesture='scissors'] .back-btn {
@@ -1004,6 +1026,10 @@ body {
   stroke: #99eeff;
 }
 
+#app[data-gesture='v'] .reticle-cross {
+  stroke: #d4ffbd;
+}
+
 #app[data-gesture='scissors'] .reticle-cross {
   stroke: #e2c2ff;
 }
@@ -1041,6 +1067,15 @@ body {
   box-shadow:
     0 0 22px rgba(0, 212, 255, 0.26),
     inset 0 0 16px rgba(0, 212, 255, 0.16);
+}
+
+#app[data-gesture='v'] .action-btn {
+  border-color: var(--lime);
+  background: linear-gradient(180deg, rgba(132, 255, 77, 0.26) 0%, rgba(44, 128, 20, 0.44) 100%);
+  text-shadow: 0 0 12px rgba(132, 255, 77, 0.6);
+  box-shadow:
+    0 0 22px rgba(132, 255, 77, 0.26),
+    inset 0 0 16px rgba(132, 255, 77, 0.16);
 }
 
 #app[data-gesture='scissors'] .action-btn {

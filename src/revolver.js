@@ -2,6 +2,7 @@ export const CHAMBER_GESTURES = [
   'heart',
   'good',
   'gun',
+  'v',
   'scissors',
   'rock',
   'paper',

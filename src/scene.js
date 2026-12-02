@@ -9,6 +9,7 @@ const GESTURE_ACCENT_COLORS = {
   heart: { locked: new THREE.Color(0xff4d8d), onTarget: new THREE.Color(0xff94be) },
   good: { locked: new THREE.Color(0xffb800), onTarget: new THREE.Color(0xffe066) },
   gun: { locked: new THREE.Color(0x00d4ff), onTarget: new THREE.Color(0x7cebff) },
+  v: { locked: new THREE.Color(0x84ff4d), onTarget: new THREE.Color(0xc3ff9e) },
   scissors: { locked: new THREE.Color(0xa855f7), onTarget: new THREE.Color(0xd8b4fe) },
   rock: { locked: new THREE.Color(0xff7a29), onTarget: new THREE.Color(0xffb380) },
   paper: { locked: new THREE.Color(0x4f9eff), onTarget: new THREE.Color(0xa3ccff) },
@@ -298,6 +299,7 @@ const GESTURE_POSE_APPLIERS = {
   heart: (handScene) => applyFingerHeartPose(handScene),
   good: (handScene) => applyThumbsUpPose(handScene),
   gun: (handScene) => applyThumbsUpPose(handScene, { extendIndex: true }),
+  v: (handScene) => applyScissorsPose(handScene),
   scissors: (handScene) => applyScissorsPose(handScene),
   rock: (handScene) => applyRockPose(handScene),
   paper: (handScene) => applyPaperPose(handScene),
@@ -317,6 +319,18 @@ function configureHolderForGesture(holder, gesture) {
     // Forward-facing finger-gun: extended index barrel aims laser-straight along -Z with thumb cocked up (+Y)
     holder.rotation.set(0, -1.57, 1.54);
     holder.position.set(0.04, 0.02, 0.32);
+  } else if (gesture === 'v') {
+    // Upright peace V flipped 180 deg so palm faces forward toward the target (-Z)
+    holder.rotation.set(0, Math.PI, 0);
+    holder.position.set(0.12, 0, 0.25);
+  } else if (gesture === 'scissors') {
+    // Forward-thrust RPS scissors (rotated 90 deg right + 90 deg down like good/gun): blades point straight along -Z
+    holder.rotation.set(0, -1.57, 1.54);
+    holder.position.set(0.04, 0.16, 0.34);
+  } else if (gesture === 'paper') {
+    // Forward-thrust RPS paper (same right 90 + down 90 orientation as scissors/good): 5-finger fan extends along -Z
+    holder.rotation.set(0, -1.57, 1.54);
+    holder.position.set(0.04, 0.28, 0.34);
   } else {
     holder.rotation.set(0, 0, 0);
     holder.position.set(0, 0, 0);
@@ -388,6 +402,11 @@ export function poseThumbsUpHand(handScene) {
 export function poseFingerGunHand(handScene) {
   applyThumbsUpPose(handScene, { extendIndex: true });
   return prepareHandHolder(handScene, 'gun');
+}
+
+export function posePeaceVHand(handScene) {
+  applyScissorsPose(handScene);
+  return prepareHandHolder(handScene, 'v');
 }
 
 export function poseScissorsHand(handScene) {

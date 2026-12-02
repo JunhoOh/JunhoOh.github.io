@@ -126,6 +126,7 @@ describe('createAppState', () => {
     app.toggleMosaic();
 
     for (const [gesture, btn, scan, onTgt, locked] of [
+      ['v', '브이 락온', 'V SCAN', 'V ON TARGET', 'V LOCKED'],
       ['scissors', '가위 락온', 'SCISSORS SCAN', 'SCISSORS ON TARGET', 'SCISSORS LOCKED'],
       ['rock', '바위 락온', 'ROCK SCAN', 'ROCK ON TARGET', 'ROCK LOCKED'],
       ['paper', '보 락온', 'PAPER SCAN', 'PAPER ON TARGET', 'PAPER LOCKED'],
