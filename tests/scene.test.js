@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { buildHandRig, fitCameraToRig, createRadarScene, poseMiddleFingerHand } from '../src/scene.js';
 
 describe('buildHandRig', () => {
-  it('constructs palm, five named fingers, forward tilt toward -Z, and radar arrow along -Z', () => {
+  it('constructs palm, five named fingers pointing horizontally toward -Z, and radar arrow along -Z', () => {
     const rig = buildHandRig();
     expect(rig.name).toBe('targetRig');
 
@@ -17,24 +17,20 @@ describe('buildHandRig', () => {
     expect(radarRing).toBeTruthy();
     expect(arrow).toBeTruthy();
 
-    // Tilted slightly forward toward target (-Z): negative X rotation leans +Y toward -Z
-    expect(handPivot.rotation.x).toBeLessThan(-0.15);
-    expect(handPivot.rotation.x).toBeGreaterThan(-0.45);
-
     // Direction arrow sits on the -Z (forward/target) side of the radar ring
     expect(arrow.position.z).toBeLessThan(-0.5);
 
-    // Middle finger extends significantly taller than curled index/ring/pinky fingers
+    // Middle finger extends furthest horizontally along -Z (pointing straight at target)
     rig.updateMatrixWorld(true);
-    const boxY = (name) => {
+    const minZ = (name) => {
       const obj = handPivot.getObjectByName(name);
       expect(obj).toBeTruthy();
-      return new THREE.Box3().setFromObject(obj).max.y;
+      return new THREE.Box3().setFromObject(obj).min.z;
     };
-    const middleTop = boxY('middleFinger');
-    expect(middleTop).toBeGreaterThan(boxY('indexFinger') + 0.5);
-    expect(middleTop).toBeGreaterThan(boxY('ringFinger') + 0.5);
-    expect(middleTop).toBeGreaterThan(boxY('pinkyFinger') + 0.5);
+    const middleFront = minZ('middleFinger');
+    expect(middleFront).toBeLessThan(minZ('indexFinger') - 0.5);
+    expect(middleFront).toBeLessThan(minZ('ringFinger') - 0.5);
+    expect(middleFront).toBeLessThan(minZ('pinkyFinger') - 0.5);
     expect(handPivot.getObjectByName('thumb')).toBeTruthy();
     expect(handPivot.getObjectByName('palm')).toBeTruthy();
   });
@@ -168,7 +164,7 @@ describe('buildHandRig', () => {
     ctrl.destroy();
   });
 
-  it('poses the real W3C hand-right.glb skeleton into an anatomical middle-finger gesture', async () => {
+  it('poses the real W3C hand-right.glb horizontally toward -Z with index curled over folded thumb', async () => {
     const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
     const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
     const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
@@ -187,24 +183,27 @@ describe('buildHandRig', () => {
     const midTip = wp('middle-finger-tip');
     const idxMid = wp('index-finger-phalanx-intermediate');
     const idxTip = wp('index-finger-tip');
+    const ringMid = wp('ring-finger-phalanx-intermediate');
     const ringTip = wp('ring-finger-tip');
     const pinkyTip = wp('pinky-finger-tip');
+    const thumbDistal = wp('thumb-phalanx-distal');
     const thumbTip = wp('thumb-tip');
 
-    // Middle finger extends straight up (+Y) well above all curled fingers
-    expect(midTip.y).toBeGreaterThan(idxTip.y + 0.8);
-    expect(midTip.y).toBeGreaterThan(ringTip.y + 0.8);
-    expect(midTip.y).toBeGreaterThan(pinkyTip.y + 0.8);
-    expect(midTip.y).toBeGreaterThan(idxMid.y + 0.8);
+    // Middle finger points horizontally straight along -Z (toward locked target)
+    expect(midTip.z).toBeLessThan(wrist.z - 1.5);
+    expect(midTip.z).toBeLessThan(idxMid.z - 0.7);
+    expect(midTip.z).toBeLessThan(ringTip.z - 1.0);
+    expect(midTip.z).toBeLessThan(pinkyTip.z - 1.0);
+    expect(Math.abs(midTip.y - midProx.y)).toBeLessThan(0.15);
 
-    // Curled fingers fold forward (+Z toward viewer palm side) and down below middle knuckle
-    expect(idxMid.z).toBeGreaterThan(wrist.z + 0.3);
-    expect(idxTip.y).toBeLessThan(midProx.y);
-    expect(ringTip.y).toBeLessThan(midProx.y);
-    expect(pinkyTip.y).toBeLessThan(midProx.y);
+    // Palm faces up (+Y): curled knuckles and folded thumb sit above wrist/palm plane
+    expect(idxMid.y).toBeGreaterThan(wrist.y + 0.4);
+    expect(ringMid.y).toBeGreaterThan(wrist.y + 0.4);
+    expect(thumbTip.y).toBeGreaterThan(wrist.y + 0.25);
 
-    // Thumb wraps cleanly in front (+Z) of curled index finger
-    expect(thumbTip.z).toBeGreaterThan(idxMid.z);
+    // Thumb is folded underneath and index finger arches cleanly over the thumb
+    expect(idxMid.y).toBeGreaterThan(thumbDistal.y);
+    expect(idxTip.y).toBeGreaterThan(thumbTip.y);
 
     // Material converted from default gray to warm non-wireframe skin tone
     const mesh = posed.getObjectByName('r_handMeshNode');

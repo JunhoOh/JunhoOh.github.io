@@ -7,18 +7,19 @@ const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
-const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.35, 0);
-const CAMERA_VIEW_DIR = new THREE.Vector3(0, 1.85, 4.75).normalize();
-const RIG_BOUNDING_RADIUS = 2.45;
+const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.02, 0);
+const CAMERA_VIEW_DIR = new THREE.Vector3(0, 2.55, 4.35).normalize();
+const RIG_BOUNDING_RADIUS = 2.35;
 
 const LOCAL_X = new THREE.Vector3(1, 0, 0);
 const LOCAL_Y = new THREE.Vector3(0, 1, 0);
 const LOCAL_Z = new THREE.Vector3(0, 0, 1);
 
-// Maps WebXR right-hand rest axes (back +X, fingers -Y, pinky +Z) to scene space (back -Z, fingers +Y, thumb +X).
+// Maps WebXR right-hand rest axes (back +X, wrist +Y, pinky +Z) to horizontal scene space:
+// palm faces UP (+Y), middle finger points horizontally straight at locked target (-Z), thumb on right (+X).
 const HAND_ORIENT_BASIS = new THREE.Matrix4().makeBasis(
-  new THREE.Vector3(0, 0, -1),
   new THREE.Vector3(0, -1, 0),
+  new THREE.Vector3(0, 0, 1),
   new THREE.Vector3(-1, 0, 0),
 );
 
@@ -58,8 +59,8 @@ function disposeSubtree(root) {
 }
 
 /**
- * Poses the flat WebXR 25-bone right-hand GLB skeleton into a raised middle-finger gesture
- * oriented with palm toward +Z (viewer), back of hand toward -Z (target), and middle finger up (+Y).
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton into a horizontal middle-finger pointer:
+ * middle finger shoots straight along -Z (target), palm faces +Y, thumb folds inward under the curled index finger.
  */
 export function poseMiddleFingerHand(handScene) {
   const get = (name) => handScene.getObjectByName(name);
@@ -70,6 +71,13 @@ export function poseMiddleFingerHand(handScene) {
     get('index-finger-phalanx-intermediate'),
     get('index-finger-phalanx-distal'),
     get('index-finger-tip'),
+  ];
+  const middleChain = [
+    get('middle-finger-metacarpal'),
+    get('middle-finger-phalanx-proximal'),
+    get('middle-finger-phalanx-intermediate'),
+    get('middle-finger-phalanx-distal'),
+    get('middle-finger-tip'),
   ];
   const ringChain = [
     get('ring-finger-metacarpal'),
@@ -92,11 +100,19 @@ export function poseMiddleFingerHand(handScene) {
     get('thumb-tip'),
   ];
 
-  // Curl index, ring, and pinky tightly into the palm
-  rotateBoneChain(indexChain, 1, LOCAL_X, -1.55);
-  rotateBoneChain(indexChain, 2, LOCAL_X, -1.65);
+  // Fold thumb inward against the palm underneath the index finger
+  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.30);
+  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.14);
+  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.45);
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.82);
+  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.68);
+
+  // Curl index finger cleanly over the top of the folded thumb
+  rotateBoneChain(indexChain, 1, LOCAL_X, -1.32);
+  rotateBoneChain(indexChain, 2, LOCAL_X, -1.55);
   rotateBoneChain(indexChain, 3, LOCAL_X, -0.95);
 
+  // Curl ring and pinky tightly into the palm
   rotateBoneChain(ringChain, 1, LOCAL_X, -1.62);
   rotateBoneChain(ringChain, 2, LOCAL_X, -1.65);
   rotateBoneChain(ringChain, 3, LOCAL_X, -0.95);
@@ -105,12 +121,8 @@ export function poseMiddleFingerHand(handScene) {
   rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.60);
   rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.90);
 
-  // Wrap thumb snugly across the front (+Z) of the curled index knuckle
-  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.28);
-  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.22);
-  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.46);
-  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.64);
-  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.64);
+  // Keep middle finger level and straight along -Z
+  rotateBoneChain(middleChain, 1, LOCAL_X, 0.08);
 
   const skinMat = new THREE.MeshStandardMaterial({
     color: 0xe6ad8a,
@@ -132,7 +144,7 @@ export function poseMiddleFingerHand(handScene) {
 
   handScene.quaternion.setFromRotationMatrix(HAND_ORIENT_BASIS);
   handScene.scale.setScalar(11.5);
-  handScene.position.set(0.11, 0.05, 0.42);
+  handScene.position.set(0.11, 0.35, 0.25);
 
   const holder = new THREE.Group();
   holder.name = 'posedHandModel';
@@ -255,9 +267,13 @@ export function buildHandRig() {
 
   const handPivot = new THREE.Group();
   handPivot.name = 'handPivot';
-  handPivot.position.set(0, 0.15, 0);
-  // Lean forward (~20 deg) toward -Z so directional aim reads cleanly from every angle
-  handPivot.rotation.x = -0.35;
+  handPivot.position.set(0, 0.05, 0);
+
+  // Fallback procedural hand laid horizontally so middle finger points along -Z and palm faces +Y
+  const fallbackHand = new THREE.Group();
+  fallbackHand.name = 'fallbackHand';
+  fallbackHand.rotation.x = -Math.PI / 2;
+  fallbackHand.position.set(0, 0.05, 0.2);
 
   // Sculpted organic palm & wrist
   const palm = new THREE.Group();
@@ -296,9 +312,9 @@ export function buildHandRig() {
   wrist.position.set(-0.02, -0.64, -0.01);
   palm.add(wrist);
 
-  handPivot.add(palm);
+  fallbackHand.add(palm);
 
-  // Extended upright middle finger along +Y
+  // Extended upright middle finger along +Y (becomes -Z after fallbackHand rotation)
   const middleFinger = new THREE.Group();
   middleFinger.name = 'middleFinger';
   middleFinger.position.set(0.02, 0.41, -0.02);
@@ -331,16 +347,16 @@ export function buildHandRig() {
   midNail.position.set(0, 1.13, -0.095);
   middleFinger.add(midNail);
 
-  handPivot.add(middleFinger);
+  fallbackHand.add(middleFinger);
 
   // Curled index, ring, pinky fingers
-  handPivot.add(
+  fallbackHand.add(
     buildCurledFinger('indexFinger', { x: 0.29, y: 0.39, scale: 1.0, skinMat, creaseMat, nailMat }),
   );
-  handPivot.add(
+  fallbackHand.add(
     buildCurledFinger('ringFinger', { x: -0.24, y: 0.37, scale: 0.96, skinMat, creaseMat, nailMat }),
   );
-  handPivot.add(
+  fallbackHand.add(
     buildCurledFinger('pinkyFinger', { x: -0.46, y: 0.31, scale: 0.82, skinMat, creaseMat, nailMat }),
   );
 
@@ -367,13 +383,14 @@ export function buildHandRig() {
   thumbTip.add(thumbNail);
 
   thumb.add(thumbTip);
-  handPivot.add(thumb);
+  fallbackHand.add(thumb);
+  handPivot.add(fallbackHand);
   rig.add(handPivot);
 
-  // Minimal direction compass ring under the wrist pointing along -Z
+  // Minimal direction compass ring under the horizontal hand pointing along -Z
   const radarRing = new THREE.Group();
   radarRing.name = 'radarRing';
-  radarRing.position.set(0, -0.82, 0);
+  radarRing.position.set(0, -0.58, 0);
 
   const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.022, 10, 64), accentMat);
   outerTorus.rotation.x = Math.PI / 2;
@@ -552,7 +569,7 @@ export function createRadarScene(
       currentRoll = lerpAngle(currentRoll, desiredRoll, alpha);
       rig.rotation.y = currentYaw;
       rollGroup.rotation.z = currentRoll;
-      rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.05;
+      rig.userData.handPivot.position.y = 0.05 + Math.sin(elapsed * 2.6) * 0.04;
       renderer.render(scene, camera);
     } else {
       renderer.clear();
