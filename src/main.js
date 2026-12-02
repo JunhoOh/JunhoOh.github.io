@@ -15,6 +15,7 @@ const mosaicBtnEl = document.getElementById('mosaic-btn');
 const compassTapeEl = document.getElementById('compass-tape');
 const stageEl = document.getElementById('stage');
 const canvasEl = document.getElementById('radar-canvas');
+const mosaicCanvasEl = document.getElementById('mosaic-canvas');
 const cameraBtnEl = document.getElementById('camera-btn');
 const actionBtnEl = document.getElementById('action-btn');
 
@@ -41,7 +42,7 @@ function buildCompassTape() {
 buildCompassTape();
 
 const appState = createAppState();
-const radarScene = createRadarScene(canvasEl);
+const radarScene = createRadarScene(canvasEl, { mosaicCanvas: mosaicCanvasEl });
 
 let isLocking = false;
 let activePointerId = null;
@@ -82,6 +83,7 @@ function renderHud(sensorSnap) {
     const relQuat = computeTargetRelativeQuaternion(sensorSnap.deviceQuaternion, lockedHeading);
     radarScene.setTargetQuaternion(relQuat);
   }
+  radarScene.setMosaicEnabled(vm.mosaicEnabled);
   radarScene.setOnTarget(vm.onTarget);
   radarScene.setVisible(isLocked);
 }

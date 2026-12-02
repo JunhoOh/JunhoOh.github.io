@@ -9,11 +9,11 @@
     />
     <meta name="theme-color" content="#050a08" />
     <title>TARGET RADAR</title>
-    <script type="module" crossorigin src="./assets/index-Ccqx3FOO.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-cI0Td6CT.css">
+    <script type="module" crossorigin src="./assets/index-BEqQ1fIH.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-2inNJvzV.css">
   </head>
   <body>
-    <main id="app" data-phase="AIMING" data-on-target="false" data-camera="off" data-mosaic="on">
+    <main id="app" data-phase="AIMING" data-on-target="false" data-camera="off" data-mosaic="off">
       <video id="camera-bg" class="camera-bg" playsinline muted autoplay aria-hidden="true"></video>
       <div class="hud-grid" aria-hidden="true"></div>
       <div class="hud-scanlines" aria-hidden="true"></div>
@@ -35,8 +35,8 @@
         <div class="hud-telemetry">
           <div id="primary-readout" class="primary-readout">AZ 000°</div>
           <div class="hud-pills">
-            <button id="mosaic-btn" class="mosaic-pill" type="button" aria-pressed="true">
-              모자이크 ON
+            <button id="mosaic-btn" class="mosaic-pill" type="button" aria-pressed="false">
+              모자이크 OFF
             </button>
             <button id="sensor-pill" class="sensor-pill" type="button" disabled>
               SIM MODE · DRAG
@@ -52,6 +52,7 @@
 
       <section id="stage" class="stage" aria-label="레이더 조준 영역">
         <canvas id="radar-canvas"></canvas>
+        <canvas id="mosaic-canvas" aria-hidden="true"></canvas>
 
         <div class="reticle-wrap" aria-hidden="true">
           <div class="hairline hairline-h"></div>

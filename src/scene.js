@@ -443,9 +443,98 @@ export function buildHandRig() {
   return rig;
 }
 
+const _pBase = new THREE.Vector3();
+const _pTip = new THREE.Vector3();
+const _axis = new THREE.Vector3();
+const _orthoU = new THREE.Vector3();
+const _orthoV = new THREE.Vector3();
+const _corner = new THREE.Vector3();
+const _fallbackBox = new THREE.Box3();
+const _altUp = new THREE.Vector3(0, 1, 0);
+const _altRight = new THREE.Vector3(1, 0, 0);
+
+/**
+ * Projects ONLY the middle-finger shaft and tip into a tight CSS pixel rectangle so
+ * pixel mosaic covers just the middle finger across all 3D yaw, pitch, and roll poses.
+ */
+export function projectMiddleFingerScreenRect(handPivot, camera, viewWidth, viewHeight) {
+  if (!handPivot || !camera || viewWidth <= 0 || viewHeight <= 0) return null;
+
+  const proxBone = handPivot.getObjectByName('middle-finger-phalanx-proximal');
+  const tipBone = handPivot.getObjectByName('middle-finger-tip');
+
+  if (proxBone && tipBone) {
+    proxBone.getWorldPosition(_pBase);
+    tipBone.getWorldPosition(_pTip);
+  } else {
+    const fallbackFinger = handPivot.getObjectByName('middleFinger');
+    if (!fallbackFinger) return null;
+    _fallbackBox.setFromObject(fallbackFinger);
+    if (_fallbackBox.isEmpty()) return null;
+    _pBase.set(
+      (_fallbackBox.min.x + _fallbackBox.max.x) * 0.5,
+      _fallbackBox.min.y,
+      (_fallbackBox.min.z + _fallbackBox.max.z) * 0.5,
+    );
+    _pTip.set(_pBase.x, _fallbackBox.max.y, _pBase.z);
+  }
+
+  _axis.subVectors(_pTip, _pBase);
+  const len = _axis.length();
+  if (len < 1e-4) return null;
+  _axis.divideScalar(len);
+
+  // Start slightly above knuckle so the fist stays crisp, and extend slightly past tip bone for fingertip cap
+  _pBase.addScaledVector(_axis, len * 0.1);
+  _pTip.addScaledVector(_axis, 0.14);
+
+  const ref = Math.abs(_axis.dot(_altUp)) < 0.9 ? _altUp : _altRight;
+  _orthoU.crossVectors(_axis, ref).normalize();
+  _orthoV.crossVectors(_axis, _orthoU).normalize();
+
+  const radius = 0.17;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const end of [_pBase, _pTip]) {
+    for (const su of [-radius, radius]) {
+      for (const sv of [-radius, radius]) {
+        _corner
+          .copy(end)
+          .addScaledVector(_orthoU, su)
+          .addScaledVector(_orthoV, sv)
+          .project(camera);
+        if (_corner.z > 1 || !Number.isFinite(_corner.x) || !Number.isFinite(_corner.y)) {
+          return null;
+        }
+        const sx = (_corner.x * 0.5 + 0.5) * viewWidth;
+        const sy = (0.5 - _corner.y * 0.5) * viewHeight;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
+    }
+  }
+
+  const pad = 4;
+  const x = Math.max(0, Math.floor(minX - pad));
+  const y = Math.max(0, Math.floor(minY - pad));
+  const right = Math.min(viewWidth, Math.ceil(maxX + pad));
+  const bottom = Math.min(viewHeight, Math.ceil(maxY + pad));
+  const width = right - x;
+  const height = bottom - y;
+  if (width < 4 || height < 4) return null;
+
+  return { x, y, width, height };
+}
+
 export function createRadarScene(
   canvas,
   {
+    mosaicCanvas = null,
     renderer: customRenderer = null,
     requestFrame = (cb) => globalThis.requestAnimationFrame(cb),
     cancelFrame = (id) => globalThis.cancelAnimationFrame(id),
@@ -489,10 +578,14 @@ export function createRadarScene(
   let rafId = null;
   let lastTime = 0;
   let elapsed = 0;
+  let viewportWidth = 0;
+  let viewportHeight = 0;
   const currentQuat = new THREE.Quaternion();
   const desiredQuat = new THREE.Quaternion();
+  const mosaicCtx = mosaicCanvas?.getContext?.('2d') ?? null;
   let isVisible = false;
   let isOnTarget = false;
+  let mosaicEnabled = false;
   let destroyed = false;
 
   if (!customRenderer) {
@@ -530,6 +623,76 @@ export function createRadarScene(
     }
   };
 
+  const hideMosaic = () => {
+    if (mosaicCanvas) {
+      mosaicCanvas.style.display = 'none';
+    }
+  };
+
+  const updateMiddleFingerMosaic = () => {
+    if (
+      !isVisible ||
+      !mosaicEnabled ||
+      !mosaicCanvas ||
+      !mosaicCtx ||
+      !canvas ||
+      viewportWidth <= 0 ||
+      viewportHeight <= 0 ||
+      canvas.width <= 0 ||
+      canvas.height <= 0
+    ) {
+      hideMosaic();
+      return;
+    }
+
+    rig.updateMatrixWorld(true);
+    const rect = projectMiddleFingerScreenRect(
+      rig.userData.handPivot,
+      camera,
+      viewportWidth,
+      viewportHeight,
+    );
+    if (!rect) {
+      hideMosaic();
+      return;
+    }
+
+    const blockPx = 9;
+    const cols = Math.max(4, Math.round(rect.width / blockPx));
+    const rows = Math.max(5, Math.round(rect.height / blockPx));
+    if (mosaicCanvas.width !== cols) mosaicCanvas.width = cols;
+    if (mosaicCanvas.height !== rows) mosaicCanvas.height = rows;
+
+    mosaicCanvas.style.display = 'block';
+    mosaicCanvas.style.left = `${rect.x}px`;
+    mosaicCanvas.style.top = `${rect.y}px`;
+    mosaicCanvas.style.width = `${rect.width}px`;
+    mosaicCanvas.style.height = `${rect.height}px`;
+
+    const scaleX = canvas.width / viewportWidth;
+    const scaleY = canvas.height / viewportHeight;
+    mosaicCtx.imageSmoothingEnabled = true;
+    mosaicCtx.clearRect(0, 0, cols, rows);
+    mosaicCtx.drawImage(
+      canvas,
+      rect.x * scaleX,
+      rect.y * scaleY,
+      rect.width * scaleX,
+      rect.height * scaleY,
+      0,
+      0,
+      cols,
+      rows,
+    );
+  };
+
+  const setMosaicEnabled = (enabled) => {
+    mosaicEnabled = Boolean(enabled);
+    if (!mosaicEnabled) {
+      hideMosaic();
+    }
+  };
+
   const setVisible = (visible) => {
     const next = Boolean(visible);
     if (next === isVisible) return;
@@ -538,6 +701,8 @@ export function createRadarScene(
     if (isVisible) {
       currentQuat.copy(desiredQuat);
       rig.quaternion.copy(currentQuat);
+    } else {
+      hideMosaic();
     }
   };
 
@@ -556,6 +721,8 @@ export function createRadarScene(
 
   const resize = (width, height) => {
     if (destroyed || width <= 0 || height <= 0) return;
+    viewportWidth = width;
+    viewportHeight = height;
     renderer.setPixelRatio(Math.min(globalThis.window?.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
     fitCameraToRig(camera, width / height);
@@ -575,8 +742,10 @@ export function createRadarScene(
       rig.quaternion.copy(currentQuat);
       rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.04;
       renderer.render(scene, camera);
+      updateMiddleFingerMosaic();
     } else {
       renderer.clear();
+      hideMosaic();
     }
   };
 
@@ -597,6 +766,7 @@ export function createRadarScene(
     if (destroyed) return;
     destroyed = true;
     stop();
+    hideMosaic();
     disposeSubtree(rig);
     renderer.dispose();
   };
@@ -604,6 +774,7 @@ export function createRadarScene(
   return {
     setVisible,
     setTargetQuaternion,
+    setMosaicEnabled,
     setOnTarget,
     resize,
     start,

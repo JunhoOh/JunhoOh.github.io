@@ -10,7 +10,7 @@ const snap = (overrides = {}) => ({
 });
 
 describe('createAppState', () => {
-  it('starts in AIMING mode with clean button copy, azimuth readout, and mosaic enabled by default', () => {
+  it('starts in AIMING mode with clean button copy, azimuth readout, and mosaic off by default', () => {
     const app = createAppState();
     const vm = app.computeView(snap({ headingRad: Math.PI / 2 }));
     expect(vm.phase).toBe('AIMING');
@@ -18,24 +18,24 @@ describe('createAppState', () => {
     expect(vm.primaryReadout).toBe('AZ 090°');
     expect(vm.onTarget).toBe(false);
     expect(vm.showPermissionButton).toBe(false);
-    expect(vm.mosaicEnabled).toBe(true);
-    expect(vm.mosaicButtonLabel).toBe('모자이크 ON');
+    expect(vm.mosaicEnabled).toBe(false);
+    expect(vm.mosaicButtonLabel).toBe('모자이크 OFF');
   });
 
-  it('toggles mosaic state independently of aiming/locked transitions', () => {
+  it('toggles mosaic state only when toggled and preserves it across lock/reset', () => {
     const app = createAppState();
-    expect(app.computeView(snap()).mosaicEnabled).toBe(true);
+    expect(app.computeView(snap()).mosaicEnabled).toBe(false);
 
     app.toggleMosaic();
-    expect(app.computeView(snap()).mosaicEnabled).toBe(false);
-    expect(app.computeView(snap()).mosaicButtonLabel).toBe('모자이크 OFF');
+    expect(app.computeView(snap()).mosaicEnabled).toBe(true);
+    expect(app.computeView(snap()).mosaicButtonLabel).toBe('모자이크 ON');
 
     app.lock(0);
-    expect(app.computeView(snap()).mosaicEnabled).toBe(false);
+    expect(app.computeView(snap()).mosaicEnabled).toBe(true);
     app.toggleMosaic();
-    expect(app.computeView(snap()).mosaicEnabled).toBe(true);
+    expect(app.computeView(snap()).mosaicEnabled).toBe(false);
     app.reset();
-    expect(app.computeView(snap()).mosaicEnabled).toBe(true);
+    expect(app.computeView(snap()).mosaicEnabled).toBe(false);
   });
 
   it('shows iOS sensor activation pill when needs-permission and SIM badge when in sim mode', () => {

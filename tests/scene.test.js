@@ -3,7 +3,13 @@ import { resolve } from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { buildHandRig, fitCameraToRig, createRadarScene, poseMiddleFingerHand } from '../src/scene.js';
+import {
+  buildHandRig,
+  fitCameraToRig,
+  createRadarScene,
+  poseMiddleFingerHand,
+  projectMiddleFingerScreenRect,
+} from '../src/scene.js';
 
 describe('buildHandRig', () => {
   it('constructs upright palm, five named fingers pointing up (+Y), and radar arrow along -Z', () => {
@@ -226,5 +232,83 @@ describe('buildHandRig', () => {
     const mesh = posed.getObjectByName('r_handMeshNode');
     expect(mesh.material.wireframe).toBe(false);
     expect(mesh.material.color.getHex()).not.toBe(0xbcbcbc);
+  });
+
+  it('projects a tight screen rectangle covering only the middle finger (excluding wrist/palm)', async () => {
+    const buf = readFileSync(resolve(process.cwd(), 'src/assets/hand-right.glb'));
+    const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+    const gltf = await new Promise((res, rej) => new GLTFLoader().parse(ab, '', res, rej));
+
+    const handPivot = new THREE.Group();
+    handPivot.position.set(0, 0.15, 0);
+    const posed = poseMiddleFingerHand(gltf.scene);
+    handPivot.add(posed);
+    handPivot.updateMatrixWorld(true);
+
+    const camera = new THREE.PerspectiveCamera(42, 390 / 640, 0.1, 40);
+    fitCameraToRig(camera, 390 / 640);
+    camera.updateMatrixWorld(true);
+
+    const rect = projectMiddleFingerScreenRect(handPivot, camera, 390, 640);
+    expect(rect).toBeTruthy();
+    expect(rect.width).toBeGreaterThan(15);
+    expect(rect.width).toBeLessThan(140);
+    expect(rect.height).toBeGreaterThan(25);
+    expect(rect.height).toBeLessThan(200);
+
+    // Wrist sits below the middle-finger mosaic box
+    const wristWorld = posed.getObjectByName('wrist').getWorldPosition(new THREE.Vector3());
+    const wristNdc = wristWorld.project(camera);
+    const wristScreenY = (1 - wristNdc.y) * 0.5 * 640;
+    expect(rect.y + rect.height).toBeLessThan(wristScreenY);
+  });
+
+  it('draws pixel mosaic on mosaicCanvas only when setMosaicEnabled(true) and locked', () => {
+    const frames = [];
+    const drawImage = vi.fn();
+    const clearRect = vi.fn();
+    const mosaicCanvas = {
+      width: 0,
+      height: 0,
+      style: { display: 'none', left: '', top: '', width: '', height: '' },
+      getContext: () => ({ drawImage, clearRect, imageSmoothingEnabled: false }),
+    };
+    const stubCanvas = { width: 780, height: 1280 };
+    const stubRenderer = {
+      shadowMap: { enabled: true },
+      setClearColor: vi.fn(),
+      setPixelRatio: vi.fn(),
+      setSize: vi.fn(),
+      render: vi.fn(),
+      clear: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const ctrl = createRadarScene(stubCanvas, {
+      mosaicCanvas,
+      renderer: stubRenderer,
+      requestFrame: (cb) => {
+        frames.push(cb);
+        return frames.length;
+      },
+      cancelFrame: vi.fn(),
+    });
+
+    ctrl.resize(390, 640);
+    ctrl.start();
+    ctrl.setVisible(true);
+    frames.shift()(16);
+    expect(mosaicCanvas.style.display).toBe('none');
+    expect(drawImage).not.toHaveBeenCalled();
+
+    ctrl.setMosaicEnabled(true);
+    frames.shift()(32);
+    expect(mosaicCanvas.style.display).toBe('block');
+    expect(drawImage).toHaveBeenCalledTimes(1);
+
+    ctrl.setMosaicEnabled(false);
+    frames.shift()(48);
+    expect(mosaicCanvas.style.display).toBe('none');
+
+    ctrl.destroy();
   });
 });

@@ -20,7 +20,7 @@ function formatSignedDelta(deltaRad) {
 export function createAppState() {
   let phase = 'AIMING';
   let lockedHeadingRad = null;
-  let mosaicEnabled = true;
+  let mosaicEnabled = false;
 
   const lock = (headingRad) => {
     if (!Number.isFinite(headingRad)) return;
