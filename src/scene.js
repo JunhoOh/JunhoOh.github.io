@@ -7,19 +7,19 @@ const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
-const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.02, 0);
-const CAMERA_VIEW_DIR = new THREE.Vector3(0, 2.55, 4.35).normalize();
-const RIG_BOUNDING_RADIUS = 2.35;
+const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.30, 0);
+const CAMERA_VIEW_DIR = new THREE.Vector3(0, 1.35, 4.85).normalize();
+const RIG_BOUNDING_RADIUS = 2.45;
 
 const LOCAL_X = new THREE.Vector3(1, 0, 0);
 const LOCAL_Y = new THREE.Vector3(0, 1, 0);
 const LOCAL_Z = new THREE.Vector3(0, 0, 1);
 
-// Maps WebXR right-hand rest axes (back +X, wrist +Y, pinky +Z) to horizontal scene space:
-// palm faces UP (+Y), middle finger points horizontally straight at locked target (-Z), thumb on right (+X).
+// Maps WebXR right-hand rest axes (back +X, wrist +Y, pinky +Z) to upright scene space:
+// middle finger straight UP (+Y), back of hand facing target/camera direction (-Z), palm facing viewer (+Z).
 const HAND_ORIENT_BASIS = new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0, 0, -1),
   new THREE.Vector3(0, -1, 0),
-  new THREE.Vector3(0, 0, 1),
   new THREE.Vector3(-1, 0, 0),
 );
 
@@ -59,8 +59,9 @@ function disposeSubtree(root) {
 }
 
 /**
- * Poses the flat WebXR 25-bone right-hand GLB skeleton into a horizontal middle-finger pointer:
- * middle finger shoots straight along -Z (target), palm faces +Y, thumb folds inward under the curled index finger.
+ * Poses the flat WebXR 25-bone right-hand GLB skeleton upright (+Y):
+ * middle finger points straight up (+Y), back of hand faces target (-Z), palm faces viewer (+Z),
+ * thumb folds inward against palm and index finger curls over the thumb.
  */
 export function poseMiddleFingerHand(handScene) {
   const get = (name) => handScene.getObjectByName(name);
@@ -121,7 +122,7 @@ export function poseMiddleFingerHand(handScene) {
   rotateBoneChain(pinkyChain, 2, LOCAL_X, -1.60);
   rotateBoneChain(pinkyChain, 3, LOCAL_X, -0.90);
 
-  // Keep middle finger level and straight along -Z
+  // Keep middle finger straight up along +Y
   rotateBoneChain(middleChain, 1, LOCAL_X, 0.08);
 
   const skinMat = new THREE.MeshStandardMaterial({
@@ -144,7 +145,7 @@ export function poseMiddleFingerHand(handScene) {
 
   handScene.quaternion.setFromRotationMatrix(HAND_ORIENT_BASIS);
   handScene.scale.setScalar(11.5);
-  handScene.position.set(0.11, 0.35, 0.25);
+  handScene.position.set(0.11, 0.22, 0.40);
 
   const holder = new THREE.Group();
   holder.name = 'posedHandModel';
@@ -267,13 +268,11 @@ export function buildHandRig() {
 
   const handPivot = new THREE.Group();
   handPivot.name = 'handPivot';
-  handPivot.position.set(0, 0.05, 0);
+  handPivot.position.set(0, 0.15, 0);
 
-  // Fallback procedural hand laid horizontally so middle finger points along -Z and palm faces +Y
+  // Fallback procedural hand standing straight upright (+Y) with back facing target (-Z)
   const fallbackHand = new THREE.Group();
   fallbackHand.name = 'fallbackHand';
-  fallbackHand.rotation.x = -Math.PI / 2;
-  fallbackHand.position.set(0, 0.05, 0.2);
 
   // Sculpted organic palm & wrist
   const palm = new THREE.Group();
@@ -387,10 +386,10 @@ export function buildHandRig() {
   handPivot.add(fallbackHand);
   rig.add(handPivot);
 
-  // Minimal direction compass ring under the horizontal hand pointing along -Z
+  // Minimal direction compass ring under the upright hand pointing along -Z
   const radarRing = new THREE.Group();
   radarRing.name = 'radarRing';
-  radarRing.position.set(0, -0.58, 0);
+  radarRing.position.set(0, -0.82, 0);
 
   const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.022, 10, 64), accentMat);
   outerTorus.rotation.x = Math.PI / 2;
@@ -569,7 +568,7 @@ export function createRadarScene(
       currentRoll = lerpAngle(currentRoll, desiredRoll, alpha);
       rig.rotation.y = currentYaw;
       rollGroup.rotation.z = currentRoll;
-      rig.userData.handPivot.position.y = 0.05 + Math.sin(elapsed * 2.6) * 0.04;
+      rig.userData.handPivot.position.y = 0.15 + Math.sin(elapsed * 2.6) * 0.04;
       renderer.render(scene, camera);
     } else {
       renderer.clear();
