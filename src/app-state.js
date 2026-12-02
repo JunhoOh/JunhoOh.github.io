@@ -31,6 +31,27 @@ const GESTURE_COPY = {
     lockedStatus: 'GUN LOCKED',
     onTargetStatus: 'GUN ON TARGET',
   },
+  scissors: {
+    buttonLabel: '가위 락온',
+    scanStatus: 'SCISSORS SCAN',
+    alignText: 'ALIGN SCISSORS TARGET',
+    lockedStatus: 'SCISSORS LOCKED',
+    onTargetStatus: 'SCISSORS ON TARGET',
+  },
+  rock: {
+    buttonLabel: '바위 락온',
+    scanStatus: 'ROCK SCAN',
+    alignText: 'ALIGN ROCK TARGET',
+    lockedStatus: 'ROCK LOCKED',
+    onTargetStatus: 'ROCK ON TARGET',
+  },
+  paper: {
+    buttonLabel: '보 락온',
+    scanStatus: 'PAPER SCAN',
+    alignText: 'ALIGN PAPER TARGET',
+    lockedStatus: 'PAPER LOCKED',
+    onTargetStatus: 'PAPER ON TARGET',
+  },
 };
 
 function pad3(value) {

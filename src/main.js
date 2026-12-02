@@ -161,6 +161,24 @@ const GESTURE_PREVIEW_META = {
     desc: '타깃 정면으로 검지 총 조준',
     confirmLabel: '빵야 조준 시작',
   },
+  scissors: {
+    icon: '✌️',
+    name: '가위',
+    desc: '타깃 향해 V 가위 고정',
+    confirmLabel: '가위 조준 시작',
+  },
+  rock: {
+    icon: '✊',
+    name: '바위',
+    desc: '타깃 향해 묵직한 주먹 고정',
+    confirmLabel: '바위 조준 시작',
+  },
+  paper: {
+    icon: '🖐️',
+    name: '보',
+    desc: '타깃 향해 다섯 손가락 보 고정',
+    confirmLabel: '보 조준 시작',
+  },
   middle: {
     icon: '🖕',
     name: '가운데 손가락',

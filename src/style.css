@@ -15,6 +15,15 @@
   --cyan: #00d4ff;
   --cyan-bright: #7cebff;
   --cyan-dim: rgba(0, 212, 255, 0.42);
+  --violet: #a855f7;
+  --violet-bright: #d8b4fe;
+  --violet-dim: rgba(168, 85, 247, 0.44);
+  --orange: #ff7a29;
+  --orange-bright: #ffb380;
+  --orange-dim: rgba(255, 122, 41, 0.44);
+  --sky: #4f9eff;
+  --sky-bright: #a3ccff;
+  --sky-dim: rgba(79, 158, 255, 0.44);
   --text: #d7ffec;
   --muted: rgba(164, 232, 198, 0.65);
   --accent: var(--green);
@@ -83,6 +92,30 @@ body {
   --accent: var(--cyan-bright);
 }
 
+#app[data-gesture='scissors'] {
+  --accent: var(--violet);
+}
+
+#app[data-gesture='scissors'][data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--violet-bright);
+}
+
+#app[data-gesture='rock'] {
+  --accent: var(--orange);
+}
+
+#app[data-gesture='rock'][data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--orange-bright);
+}
+
+#app[data-gesture='paper'] {
+  --accent: var(--sky);
+}
+
+#app[data-gesture='paper'][data-phase='LOCKED'][data-on-target='true'] {
+  --accent: var(--sky-bright);
+}
+
 /* Selection screen (Step 1: Right-edge Revolver Wheel Picker) */
 .select-screen {
   --wheel-accent: var(--pink);
@@ -120,6 +153,24 @@ body {
   --wheel-accent: var(--cyan);
   --wheel-accent-dim: var(--cyan-dim);
   --wheel-accent-glow: rgba(0, 212, 255, 0.3);
+}
+
+.select-screen[data-preview-gesture='scissors'] {
+  --wheel-accent: var(--violet);
+  --wheel-accent-dim: var(--violet-dim);
+  --wheel-accent-glow: rgba(168, 85, 247, 0.3);
+}
+
+.select-screen[data-preview-gesture='rock'] {
+  --wheel-accent: var(--orange);
+  --wheel-accent-dim: var(--orange-dim);
+  --wheel-accent-glow: rgba(255, 122, 41, 0.3);
+}
+
+.select-screen[data-preview-gesture='paper'] {
+  --wheel-accent: var(--sky);
+  --wheel-accent-dim: var(--sky-dim);
+  --wheel-accent-glow: rgba(79, 158, 255, 0.3);
 }
 
 .select-screen[data-preview-gesture='middle'] {
@@ -373,8 +424,8 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: clamp(54px, 15.5vw, 66px);
-  height: clamp(54px, 15.5vw, 66px);
+  width: clamp(58px, 16.5vw, 70px);
+  height: clamp(58px, 16.5vw, 70px);
   padding: 0;
   border-radius: 50%;
   border: 2px solid rgba(190, 224, 210, 0.24);
@@ -471,6 +522,21 @@ body {
 #app[data-gesture='gun'] .back-btn {
   border-color: var(--cyan-dim);
   color: #ccf6ff;
+}
+
+#app[data-gesture='scissors'] .back-btn {
+  border-color: var(--violet-dim);
+  color: #ebd6ff;
+}
+
+#app[data-gesture='rock'] .back-btn {
+  border-color: var(--orange-dim);
+  color: #ffe0cc;
+}
+
+#app[data-gesture='paper'] .back-btn {
+  border-color: var(--sky-dim);
+  color: #d6e9ff;
 }
 
 .camera-bg {
@@ -938,6 +1004,18 @@ body {
   stroke: #99eeff;
 }
 
+#app[data-gesture='scissors'] .reticle-cross {
+  stroke: #e2c2ff;
+}
+
+#app[data-gesture='rock'] .reticle-cross {
+  stroke: #ffc499;
+}
+
+#app[data-gesture='paper'] .reticle-cross {
+  stroke: #b5d6ff;
+}
+
 #app[data-gesture='heart'] .action-btn {
   border-color: var(--pink);
   background: linear-gradient(180deg, rgba(255, 77, 141, 0.28) 0%, rgba(145, 22, 68, 0.42) 100%);
@@ -963,6 +1041,33 @@ body {
   box-shadow:
     0 0 22px rgba(0, 212, 255, 0.26),
     inset 0 0 16px rgba(0, 212, 255, 0.16);
+}
+
+#app[data-gesture='scissors'] .action-btn {
+  border-color: var(--violet);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.28) 0%, rgba(84, 28, 138, 0.44) 100%);
+  text-shadow: 0 0 12px rgba(168, 85, 247, 0.6);
+  box-shadow:
+    0 0 22px rgba(168, 85, 247, 0.26),
+    inset 0 0 16px rgba(168, 85, 247, 0.16);
+}
+
+#app[data-gesture='rock'] .action-btn {
+  border-color: var(--orange);
+  background: linear-gradient(180deg, rgba(255, 122, 41, 0.28) 0%, rgba(140, 56, 12, 0.44) 100%);
+  text-shadow: 0 0 12px rgba(255, 122, 41, 0.6);
+  box-shadow:
+    0 0 22px rgba(255, 122, 41, 0.26),
+    inset 0 0 16px rgba(255, 122, 41, 0.16);
+}
+
+#app[data-gesture='paper'] .action-btn {
+  border-color: var(--sky);
+  background: linear-gradient(180deg, rgba(79, 158, 255, 0.28) 0%, rgba(22, 72, 145, 0.44) 100%);
+  text-shadow: 0 0 12px rgba(79, 158, 255, 0.6);
+  box-shadow:
+    0 0 22px rgba(79, 158, 255, 0.26),
+    inset 0 0 16px rgba(79, 158, 255, 0.16);
 }
 
 #app[data-phase='LOCKED'] .action-btn {

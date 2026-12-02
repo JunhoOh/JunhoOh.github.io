@@ -2,10 +2,9 @@ export const CHAMBER_GESTURES = [
   'heart',
   'good',
   'gun',
-  'middle',
-  'heart',
-  'good',
-  'gun',
+  'scissors',
+  'rock',
+  'paper',
   'middle',
 ];
 export const CHAMBER_COUNT = CHAMBER_GESTURES.length;

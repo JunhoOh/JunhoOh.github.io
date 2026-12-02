@@ -120,6 +120,31 @@ describe('createAppState', () => {
     expect(app.computeView(snap({ headingRad: Math.PI / 2 })).statusText).toBe('GUN LOCKED');
   });
 
+  it('supports rock, paper, and scissors modes with clean copy and disabled mosaic', () => {
+    const app = createAppState();
+    app.selectGesture('middle');
+    app.toggleMosaic();
+
+    for (const [gesture, btn, scan, onTgt, locked] of [
+      ['scissors', '가위 락온', 'SCISSORS SCAN', 'SCISSORS ON TARGET', 'SCISSORS LOCKED'],
+      ['rock', '바위 락온', 'ROCK SCAN', 'ROCK ON TARGET', 'ROCK LOCKED'],
+      ['paper', '보 락온', 'PAPER SCAN', 'PAPER ON TARGET', 'PAPER LOCKED'],
+    ]) {
+      app.selectGesture(gesture);
+      const aimVm = app.computeView(snap());
+      expect(aimVm.phase).toBe('AIMING');
+      expect(aimVm.gesture).toBe(gesture);
+      expect(aimVm.buttonLabel).toBe(btn);
+      expect(aimVm.statusText).toBe(scan);
+      expect(aimVm.showMosaicButton).toBe(false);
+      expect(aimVm.mosaicEnabled).toBe(false);
+
+      app.lock(0);
+      expect(app.computeView(snap({ headingRad: 0 })).statusText).toBe(onTgt);
+      expect(app.computeView(snap({ headingRad: Math.PI / 2 })).statusText).toBe(locked);
+    }
+  });
+
   it('shows iOS sensor activation pill when needs-permission and SIM badge when in sim mode', () => {
     const app = createAppState();
     app.selectGesture('middle');

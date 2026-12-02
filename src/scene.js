@@ -4,12 +4,15 @@ import handGlbUrl from './assets/hand-right.glb?url';
 
 const COLOR_LOCKED = new THREE.Color(0xff3b30);
 const COLOR_ON_TARGET = new THREE.Color(0x00ff88);
-const COLOR_HEART_LOCKED = new THREE.Color(0xff4d8d);
-const COLOR_HEART_ON_TARGET = new THREE.Color(0xff94be);
-const COLOR_GOOD_LOCKED = new THREE.Color(0xffb800);
-const COLOR_GOOD_ON_TARGET = new THREE.Color(0xffe066);
-const COLOR_GUN_LOCKED = new THREE.Color(0x00d4ff);
-const COLOR_GUN_ON_TARGET = new THREE.Color(0x7cebff);
+const GESTURE_ACCENT_COLORS = {
+  middle: { locked: COLOR_LOCKED, onTarget: COLOR_ON_TARGET },
+  heart: { locked: new THREE.Color(0xff4d8d), onTarget: new THREE.Color(0xff94be) },
+  good: { locked: new THREE.Color(0xffb800), onTarget: new THREE.Color(0xffe066) },
+  gun: { locked: new THREE.Color(0x00d4ff), onTarget: new THREE.Color(0x7cebff) },
+  scissors: { locked: new THREE.Color(0xa855f7), onTarget: new THREE.Color(0xd8b4fe) },
+  rock: { locked: new THREE.Color(0xff7a29), onTarget: new THREE.Color(0xffb380) },
+  paper: { locked: new THREE.Color(0x4f9eff), onTarget: new THREE.Color(0xa3ccff) },
+};
 const COLOR_RADAR_BASE = new THREE.Color(0x00cc70);
 
 const CAMERA_LOOK_TARGET = new THREE.Vector3(0, 0.25, 0);
@@ -224,6 +227,82 @@ function applyThumbsUpPose(handScene, { extendIndex = false } = {}) {
   scaleFingerLength(thumbChain, 1, 0.88);
 }
 
+function curlFistFinger(chain) {
+  rotateBoneChain(chain, 1, LOCAL_X, -1.72);
+  rotateBoneChain(chain, 2, LOCAL_X, -1.74);
+  rotateBoneChain(chain, 3, LOCAL_X, -1.04);
+}
+
+function tuckThumbAcrossFist(thumbChain) {
+  rotateBoneChain(thumbChain, 0, LOCAL_Z, 0.34);
+  rotateBoneChain(thumbChain, 0, LOCAL_Y, 0.56);
+  rotateBoneChain(thumbChain, 0, LOCAL_X, -0.32);
+  rotateBoneChain(thumbChain, 1, LOCAL_X, -0.78);
+  rotateBoneChain(thumbChain, 2, LOCAL_X, -0.85);
+  scaleFingerLength(thumbChain, 1, 0.86);
+}
+
+function applyScissorsPose(handScene) {
+  const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
+  curlFistFinger(ringChain);
+  curlFistFinger(pinkyChain);
+
+  // Spread upright index & middle fingers into a crisp V
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.22);
+  rotateBoneChain(indexChain, 1, LOCAL_X, 0.06);
+  scaleFingerLength(indexChain, 1, 0.80);
+
+  rotateBoneChain(middleChain, 1, LOCAL_Y, -0.18);
+  rotateBoneChain(middleChain, 1, LOCAL_X, 0.06);
+  scaleFingerLength(middleChain, 1, 0.80);
+
+  tuckThumbAcrossFist(thumbChain);
+}
+
+function applyRockPose(handScene) {
+  const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
+  curlFistFinger(indexChain);
+  curlFistFinger(middleChain);
+  curlFistFinger(ringChain);
+  curlFistFinger(pinkyChain);
+  tuckThumbAcrossFist(thumbChain);
+}
+
+function applyPaperPose(handScene) {
+  const { indexChain, middleChain, ringChain, pinkyChain, thumbChain } = getHandChains(handScene);
+
+  // Fan all four fingers upright and gently spread apart
+  rotateBoneChain(indexChain, 1, LOCAL_Y, 0.22);
+  rotateBoneChain(indexChain, 1, LOCAL_X, 0.05);
+  scaleFingerLength(indexChain, 1, 0.84);
+
+  rotateBoneChain(middleChain, 1, LOCAL_Y, 0.04);
+  rotateBoneChain(middleChain, 1, LOCAL_X, 0.05);
+  scaleFingerLength(middleChain, 1, 0.84);
+
+  rotateBoneChain(ringChain, 1, LOCAL_Y, -0.14);
+  rotateBoneChain(ringChain, 1, LOCAL_X, 0.05);
+  scaleFingerLength(ringChain, 1, 0.84);
+
+  rotateBoneChain(pinkyChain, 1, LOCAL_Y, -0.32);
+  rotateBoneChain(pinkyChain, 1, LOCAL_X, 0.05);
+  scaleFingerLength(pinkyChain, 1, 0.84);
+
+  aimBoneChainWorld(thumbChain, 0, new THREE.Vector3(0.68, 0.72, 0.14));
+  rotateBoneChain(thumbChain, 1, LOCAL_X, 0.04);
+  scaleFingerLength(thumbChain, 1, 0.86);
+}
+
+const GESTURE_POSE_APPLIERS = {
+  middle: (handScene) => applyMiddleFingerPose(handScene),
+  heart: (handScene) => applyFingerHeartPose(handScene),
+  good: (handScene) => applyThumbsUpPose(handScene),
+  gun: (handScene) => applyThumbsUpPose(handScene, { extendIndex: true }),
+  scissors: (handScene) => applyScissorsPose(handScene),
+  rock: (handScene) => applyRockPose(handScene),
+  paper: (handScene) => applyPaperPose(handScene),
+};
+
 function configureHolderForGesture(holder, gesture) {
   holder.scale.set(1, 1, 1);
   if (gesture === 'heart') {
@@ -309,6 +388,21 @@ export function poseThumbsUpHand(handScene) {
 export function poseFingerGunHand(handScene) {
   applyThumbsUpPose(handScene, { extendIndex: true });
   return prepareHandHolder(handScene, 'gun');
+}
+
+export function poseScissorsHand(handScene) {
+  applyScissorsPose(handScene);
+  return prepareHandHolder(handScene, 'scissors');
+}
+
+export function poseRockHand(handScene) {
+  applyRockPose(handScene);
+  return prepareHandHolder(handScene, 'rock');
+}
+
+export function posePaperHand(handScene) {
+  applyPaperPose(handScene);
+  return prepareHandHolder(handScene, 'paper');
 }
 
 /**
@@ -783,16 +877,8 @@ export function createRadarScene(
   let destroyed = false;
 
   const applyActiveAccentColor = () => {
-    let targetColor;
-    if (activeGesture === 'heart') {
-      targetColor = isOnTarget ? COLOR_HEART_ON_TARGET : COLOR_HEART_LOCKED;
-    } else if (activeGesture === 'good') {
-      targetColor = isOnTarget ? COLOR_GOOD_ON_TARGET : COLOR_GOOD_LOCKED;
-    } else if (activeGesture === 'gun') {
-      targetColor = isOnTarget ? COLOR_GUN_ON_TARGET : COLOR_GUN_LOCKED;
-    } else {
-      targetColor = isOnTarget ? COLOR_ON_TARGET : COLOR_LOCKED;
-    }
+    const palette = GESTURE_ACCENT_COLORS[activeGesture] ?? GESTURE_ACCENT_COLORS.middle;
+    const targetColor = isOnTarget ? palette.onTarget : palette.locked;
     for (const mat of rig.userData.accentMaterials) {
       mat.color.copy(targetColor);
       if (mat.emissive) mat.emissive.copy(targetColor);
@@ -803,15 +889,8 @@ export function createRadarScene(
     rig.userData.handPivot.rotation.x = activeGesture === 'heart' ? -0.58 : 0;
     if (!loadedHandScene || !restBoneState) return;
     restoreBoneRestState(loadedHandScene, restBoneState);
-    if (activeGesture === 'heart') {
-      applyFingerHeartPose(loadedHandScene);
-    } else if (activeGesture === 'good') {
-      applyThumbsUpPose(loadedHandScene);
-    } else if (activeGesture === 'gun') {
-      applyThumbsUpPose(loadedHandScene, { extendIndex: true });
-    } else {
-      applyMiddleFingerPose(loadedHandScene);
-    }
+    const applyPose = GESTURE_POSE_APPLIERS[activeGesture] ?? GESTURE_POSE_APPLIERS.middle;
+    applyPose(loadedHandScene);
     if (loadedHandHolder) {
       configureHolderForGesture(loadedHandHolder, activeGesture);
     }
@@ -859,8 +938,7 @@ export function createRadarScene(
   };
 
   const setGesture = (gesture) => {
-    const next =
-      gesture === 'heart' || gesture === 'good' || gesture === 'gun' ? gesture : 'middle';
+    const next = Object.hasOwn(GESTURE_POSE_APPLIERS, gesture) ? gesture : 'middle';
     if (next === activeGesture) return;
     activeGesture = next;
     if (rig.userData.heartBadge) {

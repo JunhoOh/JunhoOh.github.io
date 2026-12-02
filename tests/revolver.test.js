@@ -11,18 +11,17 @@ import {
 } from '../src/revolver.js';
 
 describe('revolver wheel math', () => {
-  it('arranges 8 chambers (45 deg apart) repeating heart, good, gun, middle twice', () => {
+  it('arranges 7 unique chambers (360/7 deg apart) for all 7 gestures', () => {
     expect(CHAMBER_GESTURES).toEqual([
       'heart',
       'good',
       'gun',
-      'middle',
-      'heart',
-      'good',
-      'gun',
+      'scissors',
+      'rock',
+      'paper',
       'middle',
     ]);
-    expect(CHAMBER_STEP_RAD).toBeCloseTo(Math.PI / 4, 6);
+    expect(CHAMBER_STEP_RAD).toBeCloseTo((Math.PI * 2) / 7, 6);
   });
 
   it('wraps pointer angle deltas smoothly across the +-PI branch cut at 9 o clock', () => {
@@ -39,32 +38,32 @@ describe('revolver wheel math', () => {
     expect(getChamberIndexForAngle(0)).toBe(0);
     expect(getGestureForAngle(0)).toBe('heart');
 
-    expect(getChamberIndexForAngle(-CHAMBER_STEP_RAD)).toBe(1);
     expect(getGestureForAngle(-CHAMBER_STEP_RAD)).toBe('good');
-
-    expect(getChamberIndexForAngle(-2 * CHAMBER_STEP_RAD)).toBe(2);
     expect(getGestureForAngle(-2 * CHAMBER_STEP_RAD)).toBe('gun');
+    expect(getGestureForAngle(-3 * CHAMBER_STEP_RAD)).toBe('scissors');
+    expect(getGestureForAngle(-4 * CHAMBER_STEP_RAD)).toBe('rock');
+    expect(getGestureForAngle(-5 * CHAMBER_STEP_RAD)).toBe('paper');
+    expect(getGestureForAngle(-6 * CHAMBER_STEP_RAD)).toBe('middle');
 
-    expect(getChamberIndexForAngle(-3 * CHAMBER_STEP_RAD)).toBe(3);
-    expect(getGestureForAngle(-3 * CHAMBER_STEP_RAD)).toBe('middle');
-
-    expect(getChamberIndexForAngle(CHAMBER_STEP_RAD)).toBe(7);
+    expect(getChamberIndexForAngle(CHAMBER_STEP_RAD)).toBe(6);
     expect(getGestureForAngle(CHAMBER_STEP_RAD)).toBe('middle');
 
-    // Multi-turn stability (3 full spins + 2 steps CCW -> chamber 2 = gun)
-    expect(getChamberIndexForAngle(-(26 * CHAMBER_STEP_RAD))).toBe(2);
+    // Multi-turn stability (3 full spins + 4 steps CCW -> chamber 4 = rock)
+    expect(getChamberIndexForAngle(-(25 * CHAMBER_STEP_RAD))).toBe(4);
   });
 
-  it('snaps to nearest 45-degree detent and chooses shortest rotation to a tapped chamber', () => {
+  it('snaps to nearest 7-chamber detent and chooses shortest rotation to a tapped chamber', () => {
     expect(getNearestSnapAngle(-0.2)).toBeCloseTo(0, 6);
-    expect(getNearestSnapAngle(-0.6)).toBeCloseTo(-CHAMBER_STEP_RAD, 6);
-    expect(getNearestSnapAngle(0.6)).toBeCloseTo(CHAMBER_STEP_RAD, 6);
+    expect(getNearestSnapAngle(-0.7)).toBeCloseTo(-CHAMBER_STEP_RAD, 6);
+    expect(getNearestSnapAngle(0.7)).toBeCloseTo(CHAMBER_STEP_RAD, 6);
 
     expect(getTargetAngleForChamber(0, 1)).toBeCloseTo(-CHAMBER_STEP_RAD, 6);
-    expect(getTargetAngleForChamber(0, 7)).toBeCloseTo(CHAMBER_STEP_RAD, 6);
+    expect(getTargetAngleForChamber(0, 6)).toBeCloseTo(CHAMBER_STEP_RAD, 6);
+    // Chamber 4 is 3 steps CW (shorter than 4 steps CCW)
+    expect(getTargetAngleForChamber(0, 4)).toBeCloseTo(3 * CHAMBER_STEP_RAD, 6);
     const afterTwoTurns = -2 * Math.PI * 2;
-    expect(getTargetAngleForChamber(afterTwoTurns, 2)).toBeCloseTo(
-      afterTwoTurns - 2 * CHAMBER_STEP_RAD,
+    expect(getTargetAngleForChamber(afterTwoTurns, 3)).toBeCloseTo(
+      afterTwoTurns - 3 * CHAMBER_STEP_RAD,
       6,
     );
   });
